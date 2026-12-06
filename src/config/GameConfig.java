@@ -1,27 +1,49 @@
 package config;
 
 import java.util.*;
+import rules.MovementRuleRegistry;
+import pieces.PieceFactoryRegistry;
 
-/** Modelo do JSON de jogo e regras condicionais que validam seus dados. */
+/**
+ * Modelo dos campos JSON e validador das configurações aceitas.
+ */
 public class GameConfig {
-    /** Nome do jogo que seleciona a implementação da engine. */
+    /**
+     * Identificador ou opção declarada no JSON.
+     */
     public String game;
-    /** Dimensões da matriz do tabuleiro. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public BoardConfig board;
-    /** Convenção usada para interpretar coordenadas. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public PositionConfig position;
-    /** Quantidade e identificadores dos participantes. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public PlayersConfig players;
-    /** Tipos de peça e seus atributos declarados. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public List<PieceConfig> pieces;
-    /** Jogador inicial, ordem dos turnos e limite de tempo. */
+    /**
+     * Participante inicial, ordem de alternancia e limite de tempo configurados.
+     */
     public TurnConfig turn;
-    /** Regras de colocação, movimento, captura e encerramento. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public RulesConfig rules;
-    /** Posições fixas de abertura, usadas pelo Xiangqi. */
+    /**
+     * Dados correspondentes a este campo da configuração JSON.
+     */
     public List<PlacementConfig> initialPosition;
 
-    /** Valida campos comuns e encaminha a validação específica do jogo nomeado. */
+    /**
+     * Valida os campos comuns e as regras especificas do jogo configurado.
+     */
     public void validar() {
         required(game, "game");
         if (board == null) throw invalid("board é obrigatório");
@@ -30,8 +52,9 @@ public class GameConfig {
         position.validar();
         if (players == null) throw invalid("players é obrigatório");
         players.validar();
-        if (pieces == null || pieces.isEmpty()) throw invalid("pieces deve conter ao menos uma peça");
-        for (int i = 0; i < pieces.size(); i++) {
+        if (!"LineGame".equalsIgnoreCase(game) && (pieces == null || pieces.isEmpty()))
+            throw invalid("pieces deve conter ao menos uma peça para este jogo");
+        if (pieces != null) for (int i = 0; i < pieces.size(); i++) {
             if (pieces.get(i) == null) throw invalid("pieces[" + i + "] não pode ser nulo");
             pieces.get(i).validar(i);
         }
@@ -42,10 +65,13 @@ public class GameConfig {
 
         if ("Xiangqi".equalsIgnoreCase(game)) validarXiangqi();
         else if ("Trilha".equalsIgnoreCase(game)) validarTrilha();
+        else if ("LineGame".equalsIgnoreCase(game)) validarLineGame();
         else throw invalid("game não suportado: " + game);
     }
 
-    /** Valida dimensões, peças, referências e regras suportadas pelo Xiangqi. */
+    /**
+     * Valida dimensões, participantes, peças, posições e regras do Xiangqi.
+     */
     private void validarXiangqi() {
         if (board.rows != 10 || board.columns != 9) throw invalid("Xiangqi exige board.rows=10 e board.columns=9");
         if (!"ROW_COLUMN".equals(position.type) || !Integer.valueOf(0).equals(position.indexBase))
@@ -53,15 +79,15 @@ public class GameConfig {
         if (players.count != 2 || !players.symbols.contains("Red") || !players.symbols.contains("Black"))
             throw invalid("Xiangqi exige exatamente os jogadores Red e Black");
 
-        Set<String> supportedPieces = Set.of("general", "guard", "elephant", "horse", "tower", "cannon", "pawn");
         Set<String> pieceNames = new HashSet<>();
         for (int i = 0; i < pieces.size(); i++) {
             PieceConfig piece = pieces.get(i);
             String key = piece.name.toLowerCase(Locale.ROOT);
-            if (!supportedPieces.contains(key)) throw invalid("pieces[" + i + "].name não é uma peça Xiangqi suportada: " + piece.name);
+            if (!PieceFactoryRegistry.supports(key)) throw invalid("pieces[" + i + "].name não é uma peça Xiangqi suportada: " + piece.name);
             required(piece.symbol, "pieces[" + i + "].symbol");
-            if (!expectedMovementRule(key).equals(piece.movementRule))
-                throw invalid("pieces[" + i + "].movementRule deve ser " + expectedMovementRule(key) + " para " + piece.name);
+            required(piece.movementRule, "pieces[" + i + "].movementRule");
+            if (!MovementRuleRegistry.supports(piece.movementRule))
+                throw invalid("Regra de movimento '" + piece.movementRule + "' não reconhecida para " + piece.name);
             if (!pieceNames.add(key)) throw invalid("peça duplicada: " + piece.name);
         }
         if (initialPosition == null || initialPosition.isEmpty()) throw invalid("Xiangqi exige initialPosition");
@@ -69,7 +95,9 @@ public class GameConfig {
         rules.validarXiangqi();
     }
 
-    /** Valida dimensões, participantes, fases e regras suportadas pela Trilha. */
+    /**
+     * Valida dimensões, participantes, fases e regras da Trilha.
+     */
     private void validarTrilha() {
         if (board.rows != 7 || board.columns != 7) throw invalid("Trilha exige board.rows=7 e board.columns=7");
         if (!"BOARD_NODE".equals(position.type)) throw invalid("Trilha exige position.type=BOARD_NODE");
@@ -77,14 +105,36 @@ public class GameConfig {
             throw invalid("Trilha exige dois jogadores, com symbols [\"X\", \"O\"]");
         if (pieces.size() != 1) throw invalid("Trilha exige uma definição de peça por jogador");
         PieceConfig piece = pieces.get(0);
-        if (!"Piece".equalsIgnoreCase(piece.name) || piece.quantity != 9 || !piece.perPlayer)
-            throw invalid("Trilha exige Piece com quantity=9 e perPlayer=true");
+        if (!"Piece".equalsIgnoreCase(piece.name) || !piece.perPlayer)
+            throw invalid("Trilha exige Piece com perPlayer=true");
+        if (piece.quantity * players.count > 24) throw invalid("pieces[0].quantity excede os 24 pontos disponíveis da Trilha");
+        if (rules.winCondition.quantity > piece.quantity)
+            throw invalid("rules.winCondition.quantity não pode exceder pieces[0].quantity");
         if (turn.timeLimitSeconds != 0) throw invalid("Trilha não usa turn.timeLimitSeconds; omita ou use 0");
         if (initialPosition != null && !initialPosition.isEmpty()) throw invalid("Trilha inicia sem peças; remova initialPosition");
         rules.validarTrilha();
     }
 
-    /** Confere coordenadas únicas e quantidades da disposição inicial. */
+    /**
+     * Valida dimensões, colocacao e condições de fim de um jogo de alinhamento.
+     */
+    private void validarLineGame() {
+        if (players.count != 2) throw invalid("LineGame exige exatamente dois jogadores");
+        if (!"ROW_COLUMN".equals(position.type)) throw invalid("LineGame exige position.type=ROW_COLUMN");
+        if (initialPosition != null && !initialPosition.isEmpty()) throw invalid("LineGame não aceita initialPosition");
+        if (!Set.of("EMPTY_POSITION", "DROP").contains(rules.placement)) throw invalid("rules.placement não suportado: " + rules.placement);
+        String move = rules.placement.equals("DROP") ? "DROP" : "PLACE_ANY_EMPTY";
+        if (!rules.movementRule.equals(List.of(move))) throw invalid("rules.movementRule deve conter " + move);
+        if (!rules.captureRule.equals(List.of("NONE"))) throw invalid("rules.captureRule deve conter NONE");
+        if (!"CONNECT_N".equals(rules.winCondition.type) || rules.winCondition.quantity < 2
+                || rules.winCondition.quantity > Math.max(board.rows, board.columns)) throw invalid("winCondition deve ser CONNECT_N com quantity válido");
+        if (!"BOARD_FULL".equals(rules.drawCondition.type)) throw invalid("drawCondition deve ser BOARD_FULL");
+        if (turn.timeLimitSeconds != 0) throw invalid("LineGame não utiliza limite de tempo");
+    }
+
+    /**
+     * Confere posições iniciais unicas e quantidades de peças esperadas.
+     */
     private void validarInitialPosition() {
         Set<String> squares = new HashSet<>();
         Map<String, Integer> counts = new HashMap<>();
@@ -94,66 +144,89 @@ public class GameConfig {
             p.validar(i, this);
             String square = p.row + ":" + p.column;
             if (!squares.add(square)) throw invalid("posição inicial duplicada: " + square);
-            counts.merge(p.piece.toLowerCase(Locale.ROOT), 1, Integer::sum);
+            String key = p.player.toLowerCase(Locale.ROOT) + ":" + p.piece.toLowerCase(Locale.ROOT);
+            counts.merge(key, 1, Integer::sum);
         }
-        for (PieceConfig p : pieces) {
-            int expected = p.quantity * players.count;
-            if (counts.getOrDefault(p.name.toLowerCase(Locale.ROOT), 0) != expected)
-                throw invalid("quantidade de posições iniciais de " + p.name + " deve ser " + expected);
+      for (PieceConfig p : pieces) {
+            int expected = p.quantity;
+          if (!p.perPlayer) {
+                int total = 0;
+                for (String player : players.symbols)
+                    total += counts.getOrDefault(player.toLowerCase(Locale.ROOT) + ":" + p.name.toLowerCase(Locale.ROOT), 0);
+                if (total != expected) throw invalid("quantidade total de posições iniciais de " + p.name + " deve ser " + expected);
+            } else for (String player : players.symbols) {
+                int actual = counts.getOrDefault(player.toLowerCase(Locale.ROOT) + ":" + p.name.toLowerCase(Locale.ROOT), 0);
+                if (actual != expected) throw invalid("quantidade de posições iniciais de " + p.name + " para " + player + " deve ser " + expected);
+            }
         }
     }
 
-    /** Associa cada peça Xiangqi ao identificador de movimento implementado. */
-    private static String expectedMovementRule(String piece) {
-        return switch (piece) {
-            case "general" -> "ORTHOGONAL_1_IN_PALACE";
-            case "guard" -> "DIAGONAL_1_IN_PALACE";
-            case "elephant" -> "DIAGONAL_2_ON_HOME_SIDE";
-            case "horse" -> "L_SHAPE";
-            case "tower", "cannon" -> "ORTHOGONAL";
-            case "pawn" -> "FORWARD_1_SIDEWAYS_AFTER_RIVER";
-            default -> "";
-        };
-    }
-
-    /** Rejeita texto obrigatório nulo ou vazio com o nome do campo. */
+    /**
+     * Rejeita um campo textual nulo ou vazio e informa seu nome.
+     */
     public static void required(String value, String field) {
         if (value == null || value.trim().isEmpty()) throw invalid(field + " é obrigatório e não pode ser vazio");
     }
-    /** Cria uma exceção uniforme para erros de configuração. */
+    /**
+     * Cria a excecao usada para comunicar uma configuração inválida.
+     */
     public static IllegalArgumentException invalid(String message) { return new IllegalArgumentException("Configuração inválida: " + message); }
 
-    /** Dimensões retangulares declaradas para o tabuleiro. */
+    /**
+     * Dimensoes retangulares declaradas para o tabuleiro.
+     */
     public static class BoardConfig {
-        /** Número de linhas. */
+        /**
+         * Quantidade configurada de linhas ou colunas do tabuleiro.
+         */
         public int rows;
-        /** Número de colunas. */
+        /**
+         * Quantidade configurada de linhas ou colunas do tabuleiro.
+         */
         public int columns;
-        /** Garante que linhas e colunas sejam positivas. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar() {
             if (rows < 1) throw invalid("board.rows deve ser positivo");
             if (columns < 1) throw invalid("board.columns deve ser positivo");
         }
     }
-    /** Convenção de coordenadas usada pelo jogo. */
+    /**
+     * Tipo de coordenada e base de índice adotados pelo jogo.
+     */
     public static class PositionConfig {
-        /** Identificador do sistema de coordenadas. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String type;
-        /** Índice inicial das coordenadas, quando aplicável. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public Integer indexBase;
-        /** Valida o tipo da posição e a base de índice opcional. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar() {
             required(type, "position.type");
             if (indexBase != null && indexBase < 0) throw invalid("position.indexBase não pode ser negativo");
         }
     }
-    /** Quantidade de participantes e símbolos que os identificam. */
+    /**
+     * Quantidade e simbolos dos participantes da partida.
+     */
     public static class PlayersConfig {
-        /** Número de jogadores da partida. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public int count;
-        /** Símbolos que identificam os jogadores na ordem configurada. */
+        /**
+         * Simbolos dos participantes na mesma ordem declarada em {@code count}.
+         */
         public List<String> symbols;
-        /** Valida quantidade mínima, correspondência e unicidade dos símbolos. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar() {
             if (count < 2) throw invalid("players.count deve ser no mínimo 2");
             if (symbols == null || symbols.size() != count) throw invalid("players.symbols deve ter exatamente players.count símbolos");
@@ -165,19 +238,33 @@ public class GameConfig {
             }
         }
     }
-    /** Tipo, símbolo, quantidade e regra de movimento de uma peça. */
+    /**
+     * Tipo, símbolo, quantidade e movimento declarados para uma peça.
+     */
     public static class PieceConfig {
-        /** Nome reconhecido pelo construtor de peças do jogo. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String name;
-        /** Representação textual da peça no tabuleiro. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String symbol;
-        /** Regra de movimento declarada para este tipo. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String movementRule;
-        /** Quantidade de peças por jogador ou pela partida, conforme o jogo. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public int quantity;
-        /** Indica que a quantidade se aplica individualmente a cada jogador. */
+        /**
+         * Indica se {@code quantity} vale para cada jogador ou para a partida toda.
+         */
         public boolean perPlayer;
-        /** Valida os campos essenciais e a quantidade da peça. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar(int i) {
             required(name, "pieces[" + i + "].name");
             if (symbol != null && symbol.trim().isEmpty()) throw invalid("pieces[" + i + "].symbol não pode ser vazio");
@@ -185,15 +272,25 @@ public class GameConfig {
             if (quantity < 1) throw invalid("pieces[" + i + "].quantity deve ser positivo");
         }
     }
-    /** Ordem de turnos, jogador inicial e limite de tempo. */
+    /**
+     * Participante inicial, ordem e limite de tempo dos turnos.
+     */
     public static class TurnConfig {
-        /** Símbolo do jogador que começa a partida. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String firstPlayer;
-        /** Política de alternância dos turnos. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String order;
-        /** Tempo máximo em segundos; zero indica partida sem relógio. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public int timeLimitSeconds;
-        /** Valida jogador inicial, alternância e duração não negativa. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar(PlayersConfig players) {
             required(firstPlayer, "turn.firstPlayer");
             required(order, "turn.order");
@@ -202,19 +299,33 @@ public class GameConfig {
             if (timeLimitSeconds < 0) throw invalid("turn.timeLimitSeconds não pode ser negativo");
         }
     }
-    /** Regras de posicionamento, movimento, captura, vitória e empate. */
+    /**
+     * Regras de colocacao, movimento, captura, vitória e empate.
+     */
     public static class RulesConfig {
-        /** Regra usada para posicionar peças no início. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String placement;
-        /** Regras de movimento declaradas no arquivo JSON. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public List<String> movementRule;
-        /** Restrições de captura declaradas no arquivo JSON. */
+        /**
+         * Dados correspondentes a este campo da configuração JSON.
+         */
         public List<String> captureRule;
-        /** Condições para vitória normal e vitória adicional. */
+        /**
+         * Dados correspondentes a este campo da configuração JSON.
+         */
         public WinConditionConfig winCondition, additionalWinCondition;
-        /** Condição de empate e seus parâmetros. */
+        /**
+         * Dados correspondentes a este campo da configuração JSON.
+         */
         public DrawConditionConfig drawCondition;
-        /** Valida a presença e a estrutura dos grupos de regras. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar() {
             required(placement, "rules.placement");
             if (movementRule == null || movementRule.isEmpty()) throw invalid("rules.movementRule deve conter regras");
@@ -224,7 +335,9 @@ public class GameConfig {
             if (drawCondition == null) throw invalid("rules.drawCondition é obrigatório");
             drawCondition.validar();
         }
-        /** Confere se o Xiangqi declara apenas regras implementadas. */
+        /**
+         * Valida dimensões, participantes, peças, posições e regras do Xiangqi.
+         */
         public void validarXiangqi() {
             if (!"FIXED".equals(placement)) throw invalid("Xiangqi exige rules.placement=FIXED");
             validateList(movementRule, Set.of("PATH_MUST_BE_CLEAR", "GENERAL_MUST_STAY_SAFE"), "rules.movementRule");
@@ -233,23 +346,28 @@ public class GameConfig {
             if (!"CHECKMATE_OR_NO_LEGAL_MOVE".equals(winCondition.type)) throw invalid("rules.winCondition.type Xiangqi não suportado: " + winCondition.type);
             if (!"ONLY_DEFENSIVE_PIECES_REMAIN".equals(drawCondition.type)) throw invalid("rules.drawCondition.type Xiangqi não suportado: " + drawCondition.type);
         }
-        /** Confere se a Trilha declara apenas regras implementadas. */
+        /**
+         * Valida dimensões, participantes, fases e regras da Trilha.
+         */
         public void validarTrilha() {
             if (!"EMPTY_POSITION".equals(placement)) throw invalid("Trilha exige rules.placement=EMPTY_POSITION");
             validateList(movementRule, Set.of("ADJACENT", "FLY_WITH_3_PIECES"), "rules.movementRule");
             validateList(captureRule, Set.of("AFTER_MILL", "PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS"), "rules.captureRule");
             if (!movementRule.contains("ADJACENT")) throw invalid("Trilha exige rules.movementRule ADJACENT");
             if (!captureRule.contains("AFTER_MILL")) throw invalid("Trilha exige rules.captureRule AFTER_MILL");
-            if (!"OPPONENT_HAS_LESS_THAN".equals(winCondition.type) || winCondition.quantity != 3)
-                throw invalid("Trilha exige winCondition OPPONENT_HAS_LESS_THAN quantity=3");
+        if (!"OPPONENT_HAS_LESS_THAN".equals(winCondition.type) || winCondition.quantity < 1)
+                throw invalid("Trilha exige OPPONENT_HAS_LESS_THAN com quantity positivo");
             if (additionalWinCondition == null) throw invalid("Trilha exige additionalWinCondition");
             additionalWinCondition.validar("rules.additionalWinCondition");
             if (!"OPPONENT_HAS_NO_LEGAL_MOVE".equals(additionalWinCondition.type))
                 throw invalid("Trilha exige additionalWinCondition OPPONENT_HAS_NO_LEGAL_MOVE");
-            if (!"NO_CAPTURE_FOR_TURNS_WITH_3_PIECES".equals(drawCondition.type) || drawCondition.turns < 1)
-                throw invalid("Trilha exige drawCondition NO_CAPTURE_FOR_TURNS_WITH_3_PIECES com turns positivo");
+            if (!("NO_CAPTURE_FOR_TURNS_WITH_3_PIECES".equals(drawCondition.type)
+                    || "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD".equals(drawCondition.type)) || drawCondition.turns < 1)
+                throw invalid("Trilha exige condição de empate por turnos sem captura com turns positivo");
         }
-        /** Verifica se cada valor é suportado e não aparece duplicado. */
+        /**
+         * Valida se os identificadores da lista sao suportados e não estao duplicados.
+         */
         private static void validateList(List<String> values, Set<String> supported, String field) {
             Set<String> seen = new HashSet<>();
             for (int i = 0; i < values.size(); i++) {
@@ -259,35 +377,63 @@ public class GameConfig {
             }
         }
     }
-    /** Condição de vitória e seu parâmetro numérico opcional. */
+    /**
+     * Identificador e parametro numérico de uma condição de vitória.
+     */
     public static class WinConditionConfig {
-        /** Identificador da condição de vitória. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String type;
-        /** Limite numérico usado por condições como peças restantes. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public int quantity;
-        /** Exige um identificador de condição de vitória. */
+        /**
+         * Rejeita um campo textual nulo ou vazio e informa seu nome.
+         */
         public void validar(String field) { required(type, field + ".type"); }
     }
-    /** Condição de empate e seu limite de turnos opcional. */
+    /**
+     * Identificador e limite de uma condição de empate.
+     */
     public static class DrawConditionConfig {
-        /** Identificador da condição de empate. */
+        /**
+         * Identificador ou opção declarada no JSON.
+         */
         public String type;
-        /** Número de turnos sem captura permitido pela condição. */
+        /**
+         * Valor numérico definido para esta opção.
+         */
         public int turns;
-        /** Exige um identificador de condição de empate. */
+        /**
+         * Rejeita um campo textual nulo ou vazio e informa seu nome.
+         */
         public void validar() { required(type, "rules.drawCondition.type"); }
     }
-    /** Colocação inicial de uma peça Xiangqi em uma casa e lado. */
+    /**
+     * Peca, participante e coordenadas de uma posição inicial.
+     */
     public static class PlacementConfig {
-        /** Símbolo do jogador dono da peça. */
+        /**
+         * Identificador do participante dono da peca na posicao inicial.
+         */
         public String player;
-        /** Nome do tipo de peça colocado. */
+        /**
+         * Nome do tipo de peca colocado na posicao inicial.
+         */
         public String piece;
-        /** Linha inicial da peça. */
+        /**
+         * Linha da casa inicial, iniciada em zero.
+         */
         public int row;
-        /** Coluna inicial da peça. */
+        /**
+         * Coluna da casa inicial, iniciada em zero.
+         */
         public int column;
-        /** Valida jogador, peça referenciada e coordenadas dentro do tabuleiro. */
+        /**
+         * Valida os campos comuns e as regras especificas do jogo configurado.
+         */
         public void validar(int i, GameConfig c) {
             required(player, "initialPosition[" + i + "].player");
             required(piece, "initialPosition[" + i + "].piece");

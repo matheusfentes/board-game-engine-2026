@@ -8,7 +8,9 @@ import table.Player;
 import table.RuleSet;
 import config.GameConfig;
 
-/** Coordena turnos, relógio, jogadas e condições de fim do Xiangqi. */
+/**
+ * Controla turno, relógio, jogadas e condições de término do Xiangqi.
+ */
 public class GameManagement {
     private long startTimeMillis;
     private Player currentTurn;
@@ -18,10 +20,7 @@ public class GameManagement {
     private GameConfig config;
 
     /**
-     * Cria o gerenciador de uma partida e configura relógio e primeiro turno.
-     * @param board tabuleiro da partida
-     * @param players participantes, na ordem usada pelo gerenciamento
-     * @param config configuração validada do jogo
+     * Cria o controlador e inicializa o relógio e o jogador inicial.
      */
     public GameManagement(Board board, Player[] players, GameConfig config) {
         this.startTimeMillis = System.currentTimeMillis();
@@ -30,17 +29,17 @@ public class GameManagement {
         this.config = config;
         this.playerRemainingSeconds = new int[players.length];
         java.util.Arrays.fill(this.playerRemainingSeconds, config.turn.timeLimitSeconds);
-
-        // "Red" (Vermelho) sempre começa no Xiangqi
-        for (Player player : this.gamePlayers) {
-            if (player.getColor().equalsIgnoreCase(config.turn.firstPlayer)) {
+      for (Player player : this.gamePlayers) {
+          if (player.getColor().equalsIgnoreCase(config.turn.firstPlayer)) {
                 this.currentTurn = player;
                 break;
             }
         }
     }
 
-    /** Solicita os nomes dos jogadores e monta o tabuleiro inicial de Xiangqi. */
+    /**
+     * Solicita nomes e monta o tabuleiro inicial do Xiangqi.
+     */
     public static Board initializeGame(Scanner sc, RuleSet restriction, GameConfig config) {
         System.out.println("Bem-vindo ao Xiangqi!");
         System.out.println("Os jogadores devem buscar aplicar um Xeque-Mate no General adversário (帥), deixando-o encurralado ou eliminando-o.");
@@ -61,47 +60,42 @@ public class GameManagement {
 
         return gameBoard;
     }
-
-    // Metodo que recebe o index do jogador atual, usado nas funcoes de gerenciamento de tempo do jogo
-    /** Localiza o índice do jogador atual nos vetores de participantes e relógios. */
+    /**
+     * Localiza o índice do participante ativo para consultar o relógio.
+     */
     private int getCurrentTurnIndex() {
         for (int i = 0; i < this.gamePlayers.length; i++) {
-            if (this.gamePlayers[i].getPlayerCode() == this.currentTurn.getPlayerCode()) {
+          if (this.gamePlayers[i].getPlayerCode() == this.currentTurn.getPlayerCode()) {
                 return i;
             }
         }
         return 0;
     }
-
-    // Verifica se o jogo acabou por tempo, xeque-mate ou falta de movimentos legais
-    /** Verifica tempo, empate por material e ausência de jogadas legais. */
+    /**
+     * Avalia as condições de tempo, empate e falta de jogadas.
+     */
     public boolean isGameOver() {
-        // Se o tempo terminar, game over 
-        if (this.getTime() <= 0) {
+      if (config.turn.timeLimitSeconds > 0 && this.getTime() <= 0) {
             System.out.println("\n[Fim de Jogo] O tempo acabou!");
             System.out.println(this.currentTurn.getPlayerName() + " perdeu a partida!");
             return true;
         }
-
-        // Verifica se existem apenas pecas defensivas no jogo
         if ("ONLY_DEFENSIVE_PIECES_REMAIN".equals(config.rules.drawCondition.type)
                 && this.gameBoard.hasOnlyDefensivePiecesRemaining()) {
             System.out.println("\n[Fim de Jogo] Empate: restam apenas pecas defensivas, insuficientes pra um xeque-mate!");
             return true;
         }
-
-        // Verifica se existe movimentos legais de pecas (ex. general em xeque, voce deve salva-lo)
         if ("CHECKMATE_OR_NO_LEGAL_MOVE".equals(config.rules.winCondition.type)
                 && !this.gameBoard.hasAnyLegalMove(this.currentTurn.getColor())) {
-            boolean checkmate = RuleSet.isCheckmate(this.currentTurn.getColor(), this.gameBoard);
-            if (checkmate) {
+            boolean checkmate = RuleSet.isPlayerInCheck(this.currentTurn.getColor(), this.gameBoard);
+          if (checkmate) {
                 System.out.println("\n[Fim de Jogo] Xeque-mate!");
             } else {
                 System.out.println("\n[Fim de Jogo] O jogador nao tem movimentos legais!");
             }
             System.out.println(this.currentTurn.getPlayerName() + " perdeu a partida!");
-            for (Player player : this.gamePlayers) {
-                if (player.getPlayerCode() != this.currentTurn.getPlayerCode()) {
+          for (Player player : this.gamePlayers) {
+              if (player.getPlayerCode() != this.currentTurn.getPlayerCode()) {
                     System.out.println(player.getPlayerName() + " venceu a partida!");
                     break;
                 }
@@ -111,74 +105,78 @@ public class GameManagement {
 
         return false;
     }
-
-    // Executa a validação do turno e delega a jogada para o tabuleiro
-    /** Cobra o tempo do turno e tenta executar a jogada informada. */
+    /**
+     * Tenta executar uma jogada e mostra no terminal a mensagem de rejeicao.
+     */
     public boolean executeMove(int originX, int originY, int destX, int destY) {
-        // Gerenciamento do tempo por index do jogador, retirando o tempo restante
-        int idx = getCurrentTurnIndex();
-        long elapsedSeconds = (System.currentTimeMillis() - this.startTimeMillis) / 1000;
-        this.playerRemainingSeconds[idx] -= (int) elapsedSeconds;
-        this.startTimeMillis = System.currentTimeMillis();
+        String error = tryMove(originX, originY, destX, destY);
+        if (error != null) System.out.println(error);
+        return error == null;
+    }
 
-        if (this.playerRemainingSeconds[idx] <= 0) {
-            this.playerRemainingSeconds[idx] = 0;
-            return false;
+    /**
+     * Valida e tenta executar uma jogada sem escrever diretamente na interface.
+     *
+     * @param originX linha de origem
+     * @param originY coluna de origem
+     * @param destX linha de destino
+     * @param destY coluna de destino
+     * @return {@code null} se a jogada foi aplicada; caso contrario, mensagem de erro
+     */
+    public String tryMove(int originX, int originY, int destX, int destY) {
+      if (config.turn.timeLimitSeconds > 0) {
+            int idx = getCurrentTurnIndex();
+            long elapsedSeconds = (System.currentTimeMillis() - this.startTimeMillis) / 1000;
+            this.playerRemainingSeconds[idx] -= (int) elapsedSeconds;
+            this.startTimeMillis = System.currentTimeMillis();
+          if (this.playerRemainingSeconds[idx] <= 0) {
+                this.playerRemainingSeconds[idx] = 0;
+                return "O tempo do jogador acabou.";
+            }
         }
 
         Piece piece = this.gameBoard.getPiece(originX, originY);
-
-        // Valida se a casa de origem contém uma peça
-        if (piece == null) {
-            System.out.println("\n[!] Nenhuma peça encontrada na posição selecionada (" + (char) ('a' + originY) + originX + "). Tente novamente.");
-            return false;
+      if (piece == null) {
+            return "Não há peça na casa selecionada.";
         }
-
-        // Valida se a peça pertence ao jogador da vez
-        if (!piece.getPlayer().getColor().equalsIgnoreCase(this.currentTurn.getColor())) {
-            System.out.println("\n[!] Esta peça pertence ao adversário! Apenas pode mover peças de " + this.currentTurn.getPlayerName() + ".");
-            return false;
+      if (!piece.getPlayer().getColor().equalsIgnoreCase(this.currentTurn.getColor())) {
+            return "Selecione uma peça de " + this.currentTurn.getPlayerName() + ".";
         }
-
-        // Tenta executar o movimento no tabuleiro
         boolean moveSuccess = this.gameBoard.movePiece(originX, originY, destX, destY);
 
-        if (moveSuccess) {
+      if (moveSuccess) {
             this.switchTurn();
-            return true;
+            return null;
         } else {
-            System.out.println("\n[!] Movimento inválido para a peça " + piece.getSymbol() + " de (" + (char) ('a' + originY) + originX + ") para (" + (char) ('a' + destY) + destX + "). Verifique as regras de movimentação!");
-            return false;
+            return "Movimento inválido para essa peça.";
         }
     }
-
-    // Alterna a vez entre os jogadores
-    /** Alterna o turno para o outro participante. */
+    /**
+     * Alterna para o participante seguinte.
+     */
     public void switchTurn() {
-        for (Player player : this.gamePlayers) {
-            if (player.getPlayerCode() != this.currentTurn.getPlayerCode()) {
-                this.currentTurn = player;
-                break;
-            }
-        }
+        this.currentTurn=this.gamePlayers[(getCurrentTurnIndex()+1)%this.gamePlayers.length];
     }
-
-    // Gerenciamento do temporizador (limite fixo de 900 segundos por lance)
-    /** Retorna o tempo restante do jogador atual em segundos. */
+    /**
+     * Calcula o tempo restante; retorna -1 quando não ha limite.
+     */
     public int getTime() {
+        if (config.turn.timeLimitSeconds == 0) return -1;
         int idx = getCurrentTurnIndex();
         long elapsedSeconds = (System.currentTimeMillis() - this.startTimeMillis) / 1000;
         int remaining = this.playerRemainingSeconds[idx] - (int) elapsedSeconds;
         return Math.max(0, remaining);
     }
-
-    // Getters
-    /** Retorna o jogador que deve fazer a próxima jogada. */
+    /**
+     * Retorna o participante que deve jogar.
+     */
     public Player getTurn() { 
         return this.currentTurn; 
     }
 
-    /** Retorna o tabuleiro gerenciado pela partida. */
+    /**
+     * Retorna o tabuleiro administrado por esta partida.
+     */
     public Board getGameBoard() { 
         return this.gameBoard; 
     }

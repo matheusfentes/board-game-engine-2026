@@ -7,19 +7,23 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
-/** Lê arquivos JSON e entrega configurações desserializadas e validadas. */
+/**
+ * Carrega JSON em UTF-8, converte os dados e valida a configuração.
+ */
 public class GameLoader {
+    /** Conversor JSON reutilizado pelo carregador. */
     private final Gson gson = new GsonBuilder().create();
     /**
-     * Carrega um arquivo UTF-8, desserializa-o com Gson e valida seus dados.
+     * Le, desserializa e valida o arquivo de configuração indicado.
+     *
      * @param path caminho do arquivo JSON
-     * @return configuração pronta para a engine
-     * @throws IOException se houver erro ao abrir ou ler o arquivo
-     * @throws IllegalArgumentException se o JSON ou os dados forem inválidos
+     * @return configuração validada pronta para criar uma partida
+     * @throws IOException quando não for possivel acessar o arquivo
+     * @throws IllegalArgumentException quando o JSON ou seus dados forem invalidos
      */
     public GameConfig load(String path) throws IOException {
         if (path == null || path.trim().isEmpty()) throw new IllegalArgumentException("Caminho do JSON é obrigatório");
-        try (Reader reader = Files.newBufferedReader(Paths.get(path), StandardCharsets.UTF_8)) {
+      try (Reader reader = Files.newBufferedReader(Paths.get(path), StandardCharsets.UTF_8)) {
             GameConfig config = gson.fromJson(reader, GameConfig.class);
             if (config == null) throw GameConfig.invalid("arquivo vazio ou sem objeto JSON");
             config.validar();

@@ -1,0 +1,14 @@
+{
+  "game": "LineGame",
+  "board": { "rows": 6, "columns": 7 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["R", "Y"] },
+  "turn": { "firstPlayer": "R", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "DROP",
+    "movementRule": ["DROP"],
+    "captureRule": ["NONE"],
+    "winCondition": { "type": "CONNECT_N", "quantity": 4 },
+    "drawCondition": { "type": "BOARD_FULL" }
+  }
+}

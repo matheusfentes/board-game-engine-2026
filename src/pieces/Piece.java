@@ -3,71 +3,106 @@ package pieces;
 import table.Board;
 import table.Player;
 import table.RuleSet;
+import rules.MovementRuleRegistry;
 
-/** Representa uma peça genérica, seu dono e sua posição no tabuleiro. */
+/**
+ * Representacao base de uma peça, seu dono, posição, símbolo e movimento.
+ */
 public class Piece {
     protected String pieceName;
     protected RuleSet restriction;
     protected Player playerPiece; 
     protected int coordinateX;
     protected int coordinateY;
-
-    // Cores ANSI para o terminal
+    /**
+     * Identificador ou opção declarada no JSON.
+     */
+    protected String movementRule;
+    /**
+     * Sequencia ANSI que restaura a cor padrao do terminal depois do simbolo.
+     */
     public static final String ANSI_RESET = "\u001B[0m";
-    public static final String ANSI_RED = "\u001B[1;31m";       // Vermelho vivo
-    public static final String ANSI_BLACK_SIDE = "\u001B[97m";  // Branco para contraste no terminal
+    /**
+     * Sequencia ANSI usada para colorir as pecas do lado vermelho.
+     */
+    public static final String ANSI_RED = "\u001B[1;31m";
+    /**
+     * Sequencia ANSI clara usada para contrastar pecas do lado preto.
+     */
+    public static final String ANSI_BLACK_SIDE = "\u001B[97m";
 
     /**
-     * Cria uma nova instancia pra definir o estado inicial da peca
-     * 
-     * @param pieceName     Define o nome da peca
-     * @param rules         Define o ruleset aplicado pra essa peca
-     * @param playerPiece   Define a que jogador a peca pertence
-     * @param coordinateX   Define a coordenada x inicial da peca 
-     * @param coordinateY   Define a coordenada y inicial da peca
+     * Cria a peça base com dono, posição, símbolo e regras associadas.
      */
-    /** Cria uma peça com símbolo, regras, jogador e coordenadas iniciais. */
     public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY) {
+        this(pieceName, rules, playerPiece, coordinateX, coordinateY, null);
+    }
+
+    /**
+     * Cria a peça base com dono, posição, símbolo e regras associadas.
+     */
+    public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY, String movementRule) {
         this.pieceName = pieceName;
         this.restriction = rules;
         this.playerPiece = playerPiece;
         this.coordinateX = coordinateX;
         this.coordinateY = coordinateY;
+        this.movementRule = movementRule;
     }
 
-    /** Atualiza as coordenadas; subclasses aplicam as regras próprias de movimento. */
+    /**
+     * Consulta a regra de movimento sem alterar o tabuleiro.
+     */
     public boolean moveTo(int x, int y, Board gameBoard) {
+        if (movementRule == null || !MovementRuleRegistry.allows(movementRule, this, x, y, gameBoard)) return false;
         this.coordinateX = x;
         this.coordinateY = y;
         return true;
     }
 
-    /** Marca a peça como removida do tabuleiro. */
+    /**
+     * Marca a peça como capturada.
+     */
     public void capturedPiece() {
         this.coordinateX = -1;
         this.coordinateY = -1;
     }
 
-    /** Define a posição atual da peça. */
+    /**
+     * Atualiza a posição da peça durante uma operação do tabuleiro.
+     */
     public void setCoordinates(int x, int y) {
         this.coordinateX = x;
         this.coordinateY = y;
     }
-
-    // Getters
-    /** Retorna a linha atual da peça. */
+    /**
+     * Retorna a linha atual da peça.
+     */
     public int getCoordinateX() { return this.coordinateX; }
 
-    /** Retorna a coluna atual da peça. */
+    /**
+     * Retorna a coluna atual da peça.
+     */
     public int getCoordinateY() { return this.coordinateY; }
 
-    /** Retorna o jogador dono da peça. */
+    /**
+     * Retorna o participante dono da peça.
+     */
     public Player getPlayer() { return this.playerPiece; }
 
-    /** Retorna o conjunto compartilhado de regras do jogo. */
+    /**
+     * Retorna o símbolo sem codigos de cor do terminal.
+     */
+    public String getPlainSymbol() { return this.pieceName; }
+
+    /**
+     * Retorna as regras associadas a peça.
+     */
     public RuleSet getRestriction() { return this.restriction; }
     
-    /** Retorna o símbolo da peça com a cor ANSI correspondente ao jogador. */
+    /**
+     * Retorna o símbolo colorido para exibição no terminal.
+     */
     public String getSymbol() { 
         if (this.playerPiece == null) return this.pieceName;
         String color = this.playerPiece.getColor();

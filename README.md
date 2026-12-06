@@ -1,37 +1,109 @@
-# board-game-engine-2026
+# Board Game Engine
 
-Reusable Java engine structure for running board games from JSON configuration.
-Xiangqi and Trilha are runnable from `games/xiangqi.json` and `games/trilha.json`.
+Engine de jogos de tabuleiro em Java. O arquivo JSON escolhe um modo de jogo e configura as opções que esse modo suporta. A execução pode ser feita pelo terminal ou pela interface gráfica Swing.
 
-## Build and run without Maven
+## Requisitos
 
-Gson is the only external library needed at runtime. From
-the project root in PowerShell, download its JAR once:
+- JDK 17 ou superior.
+- Gson 2.11.0. O projeto inclui `lib/gson-2.11.0.jar`; o Maven também pode resolver a dependência declarada em `pom.xml`.
+
+## Compilar no PowerShell
+
+Na raiz do projeto:
 
 ```powershell
-New-Item -ItemType Directory -Force lib | Out-Null
-Invoke-WebRequest -Uri "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar" -OutFile "lib/gson-2.11.0.jar"
+if (Test-Path .\out) { Remove-Item .\out -Recurse -Force }
+$sources = Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+New-Item -ItemType Directory -Force out | Out-Null
+javac -encoding UTF-8 -cp "lib\gson-2.11.0.jar" -d out $sources
 ```
 
-Compile all Java sources and run Xiangqi:
+Compile novamente depois de atualizar os fontes. Isso evita executar classes antigas que possam existir em `out` ou `target/classes`. Com Maven instalado, `mvn package` compila o projeto e resolve Gson.
+
+Para gerar a referência navegável dos Javadocs com Maven:
 
 ```powershell
-$sources = Get-ChildItem -Path .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -cp "lib\gson-2.11.0.jar" -d out $sources
+mvn javadoc:javadoc
+```
+
+Os arquivos são gerados em `target/site/apidocs`.
+
+## Executar no terminal
+
+Para que acentos e símbolos do Xiangqi sejam exibidos corretamente no PowerShell, configure a sessão para UTF-8:
+
+```powershell
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new()
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 chcp 65001
 java -cp "out;lib\gson-2.11.0.jar" Main games/xiangqi.json
 ```
 
-To start Trilha, use `games/trilha.json` as the final argument instead.
+Outras configurações incluídas:
 
-On macOS/Linux, replace `;` with `:` in the Java classpath. If no config path
-is provided, `Main` loads `games/xiangqi.json` by default. The Maven dependency
-is also declared in `pom.xml` for environments where Maven is available.
+```powershell
+java -cp "out;lib\gson-2.11.0.jar" Main games/trilha.json
+java -cp "out;lib\gson-2.11.0.jar" Main games/jogo-da-velha.json
+java -cp "out;lib\gson-2.11.0.jar" Main games/connect-four.json
+java -cp "out;lib\gson-2.11.0.jar" Main games/mini-connect.json
+```
 
-## AI Usage Disclosure
+O Xiangqi usa sequências ANSI para colorir as peças; use um terminal compatível com ANSI.
 
-Generative AI tools were used to support the development of this project, including
-clarifying concepts, exploring possible solutions, and reviewing code.
-The team reviewed and adapted the suggestions and is responsible for the final
-content and behavior of the project.
+## Executar a interface gráfica
+
+```powershell
+java -cp "out;lib\gson-2.11.0.jar" ui.SwingBoardApp
+```
+
+Use **Abrir JSON** para selecionar uma configuração. A mesma tela atende Xiangqi, Trilha e jogos `LineGame`. Cada casa mostra seu símbolo e coordenada; o status mostra a fase, o jogador atual ou o resultado. Para Xiangqi, selecione uma peça e depois o destino. Na Trilha, clique para colocar, mover ou capturar conforme a fase. Nos jogos de alinhamento, clique na casa; em jogos de queda, qualquer casa da coluna seleciona essa coluna. **Nova partida** reinicia o JSON aberto.
+
+Também é possível iniciar a tela por `Main`:
+
+```powershell
+java -cp "out;lib\gson-2.11.0.jar" Main --gui games/connect-four.json
+```
+
+## Como o código está organizado
+
+```text
+Main
+  -> GameLoader -> GameConfig (desserialização e validação)
+  -> Engine (registro de implementações) -> Game
+       -> XiangqiGame -> GameManagement -> Board / RuleSet / Piece
+       -> TrilhaGame -> TrilhaSession -> Board / RuleSet
+       -> LineGame -> Session (estado isolado e jogadas validadas)
+
+SwingBoardApp -> SwingGameSession -> controladores das partidas
+```
+
+| Pacote | Responsabilidade |
+|---|---|
+| `config` | Lê JSON e valida campos, opções e coerência entre os dados. |
+| `engine` | Seleciona o jogo a partir de um registro de fábricas. |
+| `base` | Contrato comum e adaptadores de terminal para cada modo. |
+| `table` | Tabuleiro, jogadores, coordenadas e regras compartilhadas. |
+| `pieces` | Peças Xiangqi e registro de fábricas por tipo. |
+| `rules` | Estratégias polimórficas de movimento selecionáveis pelo JSON. |
+| `controller` | Estado da partida e validação independente da interface. |
+| `ui` | Componentes Swing; apresenta estado e encaminha ações ao controlador. |
+
+### Fluxo de uma partida
+
+1. `Main` recebe o caminho do JSON (ou usa `games/xiangqi.json` por padrão).
+2. `GameLoader` lê UTF-8, cria `GameConfig` e chama a validação. Erros são comunicados como mensagens compreensíveis.
+3. `Engine` encontra a fábrica registrada pelo valor de `game` e constrói a implementação.
+4. O controlador mantém o estado, confere as regras e só aplica jogadas válidas. A GUI não altera diretamente a matriz do tabuleiro.
+5. Cada modo calcula seus critérios de vitória e empate e expõe o status para a interface correspondente.
+
+### Extensão
+
+`Engine.register` associa um identificador a uma fábrica de jogo. `MovementRuleRegistry` associa `pieces[].movementRule` a uma estratégia; `PieceFactoryRegistry` associa `pieces[].name` ao tipo Java da peça. Assim, parâmetros e combinações já implementados podem ser alterados no JSON. Regras novas exigem uma implementação Java e seu registro; um JSON não cria sozinho um algoritmo que ainda não existe.
+
+`LineGame` permite variar dimensões, colocação e quantidade de peças consecutivas (`winCondition.quantity`) sem criar uma classe para cada variante. Os exemplos Jogo da Velha, Connect Four e Mini Connect usam esse mesmo controlador.
+
+Consulte [docs/opcoes-json.md](docs/opcoes-json.md) para a lista de campos, valores válidos e restrições por modo. Os Javadocs nos fontes explicam as responsabilidades de cada classe e método.
+
+## Uso de ferramentas de IA
+
+Ferramentas de IA apoiaram a exploração e revisão de soluções. A equipe permanece responsável por revisar e compreender o código final.

@@ -3,7 +3,9 @@ import pieces.Piece;
 import config.GameConfig;
 import java.util.*;
 
-/** Fornece regras configuradas e verificações compartilhadas dos jogos de tabuleiro. */
+/**
+ * Consulta as regras configuradas e executa verificacoes comuns aos jogos.
+ */
 public class RuleSet {
     private final GameConfig config;
     private static final int[][][] TRILHA_MILLS = {
@@ -15,29 +17,39 @@ public class RuleSet {
         {{1,5},{3,5},{5,5}}, {{0,6},{3,6},{6,6}}
     };
 
-    /** Cria o conjunto de regras ligado à configuração validada do jogo. */
+    /**
+     * Cria o acesso as regras declaradas na configuração.
+     */
     public RuleSet(GameConfig config) { this.config = config; }
 
-    /** Informa se uma regra de movimento foi ativada no JSON. */
+    /**
+     * Informa se a regra de movimento esta ativa na configuração.
+     */
     public boolean usesMovementRule(String rule) {
         return config.rules.movementRule.contains(rule);
     }
 
-    /** Informa se uma regra de captura foi ativada no JSON. */
+    /**
+     * Informa se a regra de captura esta ativa na configuração.
+     */
     public boolean usesCaptureRule(String rule) {
         return config.rules.captureRule.contains(rule);
     }
 
-    /** Verifica se a coordenada corresponde a um dos 24 nós da Trilha. */
+    /**
+     * Verifica se a posição corresponde a um ponto válido da Trilha.
+     */
     public boolean isTrilhaNode(int row, int column) {
         for (int[][] mill : TRILHA_MILLS) for (int[] node : mill)
             if (node[0] == row && node[1] == column) return true;
         return false;
     }
 
-    /** Verifica se dois nós da Trilha compartilham uma ligação direta. */
+    /**
+     * Verifica se dois pontos da Trilha compartilham uma ligacao.
+     */
     public boolean areTrilhaNodesAdjacent(int rowA, int colA, int rowB, int colB) {
-        for (int[][] mill : TRILHA_MILLS) {
+      for (int[][] mill : TRILHA_MILLS) {
             for (int i = 0; i < 2; i++) {
                 int[] a = mill[i], b = mill[i + 1];
                 if ((a[0] == rowA && a[1] == colA && b[0] == rowB && b[1] == colB)
@@ -47,11 +59,13 @@ public class RuleSet {
         return false;
     }
 
-    /** Verifica se a peça na coordenada completa uma linha de três peças. */
+    /**
+     * Verifica se a posição completa uma linha de tres peças do jogador.
+     */
     public boolean isTrilhaMill(Board board, int row, int column, String playerColor) {
-        for (int[][] mill : TRILHA_MILLS) {
+      for (int[][] mill : TRILHA_MILLS) {
             boolean containsNode = false, allOwned = true;
-            for (int[] node : mill) {
+          for (int[] node : mill) {
                 if (node[0] == row && node[1] == column) containsNode = true;
                 Piece piece = board.getPiece(node[0], node[1]);
                 if (piece == null || !piece.getPlayer().getColor().equalsIgnoreCase(playerColor)) allOwned = false;
@@ -61,18 +75,33 @@ public class RuleSet {
         return false;
     }
 
-    /** Informa se a peça selecionada pertence a uma trilha completa. */
+    /**
+     * Verifica se a peça pertence a uma trilha protegida.
+     */
     public boolean isTrilhaPieceProtected(Board board, Piece target, String opponentColor) {
         return isTrilhaMill(board, target.getCoordinateX(), target.getCoordinateY(), opponentColor);
     }
 
-    /** Retorna verdadeiro quando todas as peças do jogador estão em trilhas. */
+    /**
+     * Valida o dono e a protecao da peça escolhida para captura.
+     */
+    public boolean canCaptureTrilhaPiece(Board board, Piece target, String capturerColor) {
+        if (target==null||target.getPlayer().getColor().equalsIgnoreCase(capturerColor)) return false;
+        String victimColor=target.getPlayer().getColor();
+        return !usesCaptureRule("PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS")
+                || !isTrilhaPieceProtected(board,target,victimColor)
+                || allTrilhaPiecesInMills(board,victimColor);
+    }
+
+    /**
+     * Informa se todas as peças do jogador estao em trilhas.
+     */
     public boolean allTrilhaPiecesInMills(Board board, String playerColor) {
         boolean found = false;
         for (int row = 0; row < board.getBoardSizeLine(); row++) {
             for (int col = 0; col < board.getBoardSizeCol(); col++) {
                 Piece piece = board.getPiece(row, col);
-                if (piece != null && piece.getPlayer().getColor().equalsIgnoreCase(playerColor)) {
+              if (piece != null && piece.getPlayer().getColor().equalsIgnoreCase(playerColor)) {
                     found = true;
                     if (!isTrilhaPieceProtected(board, piece, playerColor)) return false;
                 }
@@ -80,29 +109,19 @@ public class RuleSet {
         }
         return found;
     }
-
-    /** Verifica se a última jogada formou uma trilha para o jogador indicado. */
-    public boolean formsTrilhaMill(Board board, int row, int column, String playerColor) {
-        return isTrilhaMill(board, row, column, playerColor);
-    }
-
-    /** Retorna o limite de peças definido para a vitória na Trilha. */
-    public int trilhaWinPieceThreshold() { return config.rules.winCondition.quantity; }
-    /** Retorna o limite de turnos sem captura para declarar empate. */
-    public int trilhaDrawTurns() { return config.rules.drawCondition.turns; }
-
-    //Verifica se o peao ja atravessou o Rio pra deixar movimento lateral.
-    /** Verifica se a linha informada já está além do rio para a cor indicada. */
+    /**
+     * Informa se a posição esta alem do rio para o lado indicado.
+     */
     public static boolean hasCrossedRiver(int x, String playerColor) {
-        if (playerColor.equalsIgnoreCase("Red")) {
+      if (playerColor.equalsIgnoreCase("Red")) {
             return x <= 4;
         } else {
             return x >= 5;
         }
     }
-
-    //Regra que conta pecas no caminho em linha reta. Ex.: Utilizada pela Torre (0 pecas) e pelo Canhao (0 para mover, 1 para capturar).
-    /** Conta peças entre duas coordenadas alinhadas no tabuleiro. */
+    /**
+     * Conta peças entre duas posições alinhadas no tabuleiro.
+     */
     public static int countObstacles(int originX, int originY, int destX, int destY, Board board) {
         int count = 0;
         int stepX = Integer.compare(destX, originX);
@@ -111,8 +130,8 @@ public class RuleSet {
         int currentX = originX + stepX;
         int currentY = originY + stepY;
 
-        while (currentX != destX || currentY != destY) {
-            if (board.getPiece(currentX, currentY) != null) {
+      while (currentX != destX || currentY != destY) {
+          if (board.getPiece(currentX, currentY) != null) {
                 count++;
             }
             currentX += stepX;
@@ -121,73 +140,30 @@ public class RuleSet {
 
         return count;
     }
-
-    //Regra do Flying General: os generais nao podem se encarar diretamente na mesma fileira sem nenhuma peca no caminho.
-    /** Verifica se os Generais estão frente a frente sem uma peça entre eles. */
+    /**
+     * Verifica se os Generais se encaram sem peças entre eles.
+     */
     public static boolean areGeneralsFacingEachOther(Board board) {
-        int redGeneralX = -1, redGeneralY = -1;
-        int blackGeneralX = -1, blackGeneralY = -1;
-
-        for (int x = 0; x < board.getBoardSizeLine(); x++) {
-            for (int y = 3; y <= 5; y++) {
-                Piece piece = board.getPiece(x, y);
-                if (piece != null && piece.getClass().getSimpleName().equalsIgnoreCase("General")) {
-                    if (piece.getPlayer().getColor().equalsIgnoreCase("Red")) {
-                        redGeneralX = x;
-                        redGeneralY = y;
-                    } else {
-                        blackGeneralX = x;
-                        blackGeneralY = y;
-                    }
-                }
-            }
-        }
-
-        if (redGeneralY != -1 && redGeneralY == blackGeneralY) {
-            return countObstacles(blackGeneralX, redGeneralY, redGeneralX, redGeneralY, board) == 0;
-        }
-
-        return false;
+        Piece red=findGeneral(board,"Red"), black=findGeneral(board,"Black");
+        if (red==null||black==null||red.getCoordinateY()!=black.getCoordinateY()) return false;
+        return countObstacles(black.getCoordinateX(),black.getCoordinateY(),
+                red.getCoordinateX(),red.getCoordinateY(),board)==0;
     }
-
-    // Verifica se o General da cor indicada está sob ameaça de alguma peça inimiga
-    /** Informa se o General da cor indicada está atacado por uma peça adversária. */
+    /**
+     * Verifica se uma peça adversaria ataca o General do participante.
+     */
     public static boolean isPlayerInCheck(String playerColor, Board board) {
-        int generalX = -1;
-        int generalY = -1;
-
-        // Localiza a posição do General do jogador no tabuleiro
-        for (int x = 0; x < board.getBoardSizeLine(); x++) {
-            for (int y = 3; y <= 5; y++) {
-                Piece piece = board.getPiece(x, y);
-                if (piece != null && piece.getClass().getSimpleName().equalsIgnoreCase("General")) {
-                    if (piece.getPlayer().getColor().equalsIgnoreCase(playerColor)) {
-                        generalX = x;
-                        generalY = y;
-                        break;
-                    }
-                }
-            }
-            if (generalX != -1) break;
-        }
-
-        // Se o General não for encontrado, não tem xeque
-        if (generalX == -1) {
-            return false;
-        }
-
-        // Itera sobre todas as peças do adversário e testa se alguma consegue mover até ao General
+        Piece general=findGeneral(board,playerColor);
+        if (general==null) return false;
         for (int x = 0; x < board.getBoardSizeLine(); x++) {
             for (int y = 0; y < board.getBoardSizeCol(); y++) {
                 Piece enemyPiece = board.getPiece(x, y);
-                if (enemyPiece != null && !enemyPiece.getPlayer().getColor().equalsIgnoreCase(playerColor)) {
+              if (enemyPiece != null && !enemyPiece.getPlayer().getColor().equalsIgnoreCase(playerColor)) {
                     int origX = enemyPiece.getCoordinateX();
                     int origY = enemyPiece.getCoordinateY();
-
-                    // Testa o ataque e restaura as coordenadas
-                    boolean attacksGeneral = enemyPiece.moveTo(generalX, generalY, board);
+                    boolean attacksGeneral = enemyPiece.moveTo(general.getCoordinateX(), general.getCoordinateY(), board);
                     enemyPiece.setCoordinates(origX, origY);
-                    if (attacksGeneral) {
+                  if (attacksGeneral) {
                         return true;
                     }
                 }
@@ -197,9 +173,15 @@ public class RuleSet {
         return false;
     }
 
-    // Metodo que verifica se houve o xeque-mate
-    /** Verifica se o jogador está em xeque e não dispõe de jogadas legais. */
-    public static boolean isCheckmate(String playerColor, Board board) {
-        return isPlayerInCheck(playerColor, board) && !board.hasAnyLegalMove(playerColor);
+    /**
+     * Localiza o General do lado indicado no tabuleiro.
+     */
+    private static Piece findGeneral(Board board,String color) {
+        for (int row=0;row<board.getBoardSizeLine();row++) for (int column=3;column<=5;column++) {
+            Piece piece=board.getPiece(row,column);
+            if (piece instanceof pieces.General && piece.getPlayer().getColor().equalsIgnoreCase(color)) return piece;
+        }
+        return null;
     }
+
 }

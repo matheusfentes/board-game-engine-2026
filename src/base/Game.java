@@ -1,11 +1,14 @@
 package base;
 import java.util.Scanner;
 
-/** Contrato comum dos jogos que podem ser executados pela engine. */
+/**
+ * Contrato comum para iniciar um jogo pela Engine.
+ */
 public interface Game {
     /**
-     * Inicia e executa o ciclo interativo do jogo.
-     * @param scanner fonte de entrada do terminal
+     * Executa o ciclo interativo deste jogo no terminal.
+     *
+     * @param scanner fonte usada para ler as entradas do jogador
      */
     void start(Scanner scanner);
 }

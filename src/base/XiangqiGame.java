@@ -7,37 +7,33 @@ import table.Player;
 import table.RuleSet;
 import config.GameConfig;
 
-/** Implementa o ciclo de partida do Xiangqi usando a configuração carregada. */
+/**
+ * Interface de terminal do Xiangqi; delega estado e validação ao tabuleiro e controlador.
+ */
 public class XiangqiGame implements Game {
     private final GameConfig config;
-    /** Cria o jogo com uma configuração Xiangqi validada. */
+    /**
+     * Cria o adaptador de terminal do Xiangqi para a configuração informada.
+     */
     public XiangqiGame(GameConfig config) { this.config = config; }
 
-    /** Solicita os jogadores e executa turnos até o fim da partida. */
+    /** {@inheritDoc} */
     @Override
+    /**
+     * Executa o ciclo interativo deste jogo no terminal.
+     */
     public void start(Scanner scanner) {
-        // Inicialização e loop do Xiangqi
-
-        // Instanciacao das regras e do tabuleiro do programa, usando o metodo estatico do gamemanagement pra inicializar o programa
         RuleSet gameRule = new RuleSet(config);
         Board gameBoard = GameManagement.initializeGame(scanner, gameRule, config);
-        
-        // Instanciacao do gerenciador do programa
         GameManagement gameManager = new GameManagement(gameBoard, new Player[]{gameBoard.getPlayer1(), gameBoard.getPlayer2()}, config);
-
-        // loop de jogadas
-        while (!gameManager.isGameOver()) {
+      while (!gameManager.isGameOver()) {
             Player jogadorAtual = gameManager.getTurn();
-
-            // indicacao do turno do jogador e tempo restante para jogar do jogador atual
             System.out.println("\n========================================");
             System.out.println(" TURNO: " + jogadorAtual.getPlayerName() + " (" + jogadorAtual.getColor() + ")");
-            System.out.println(" TEMPO RESTANTE: " + gameManager.getTime() + " segundos");
+            System.out.println(" TEMPO RESTANTE: " + (gameManager.getTime() < 0 ? "sem limite" : gameManager.getTime() + " segundos"));
             System.out.println("========================================");
 
             gameBoard.printBoard();
-            
-            // escolha da peca
             System.out.println("Escolha a peca de origem (ex.: a2):"); 
             String origin = scanner.nextLine();
 
@@ -48,8 +44,6 @@ public class XiangqiGame implements Game {
                 System.out.println("Escolha a peca de origem (ex.: a2):");
                 origin = scanner.nextLine();
             }
-
-            // escolha do local destino da peca
             System.out.println("Escolha a peca de destino (ex.: a3):");
             String destination = scanner.nextLine();
 
@@ -60,8 +54,6 @@ public class XiangqiGame implements Game {
                 System.out.println("Escolha a peca de destino (ex.: a3):");
                 destination = scanner.nextLine();
             }
-
-            // trata os char para ficarem minusculos
             origin = origin.trim().toLowerCase();
             destination = destination.trim().toLowerCase();
 
@@ -70,8 +62,6 @@ public class XiangqiGame implements Game {
 
             int destinationY = destination.charAt(0) - 'a';
             int destinationX = Character.getNumericValue(destination.charAt(1));
-
-            // verificacao de execucao de movimento
             gameManager.executeMove(originX, originY, destinationX, destinationY);
         }
     }

@@ -1,14 +1,9 @@
 {
   "game": "Trilha",
 
-  "board": {
-    "rows": 7,
-    "columns": 7
-  },
+  "board": {  "rows": 7, "columns": 7 },
 
-  "position": {
-    "type": "BOARD_NODE"
-  },
+  "position": { "type": "BOARD_NODE" },
 
   "players": {
     "count": 2,
@@ -36,7 +31,7 @@
       "type": "OPPONENT_HAS_NO_LEGAL_MOVE"
     },
     "drawCondition": {
-      "type": "NO_CAPTURE_FOR_TURNS_WITH_3_PIECES",
+      "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD",
       "turns": 10
     }
   }

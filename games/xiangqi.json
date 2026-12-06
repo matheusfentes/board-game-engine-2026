@@ -20,42 +20,49 @@
       "name": "General",
       "symbol": "帥",
       "quantity": 1,
+      "perPlayer": true,
       "movementRule": "ORTHOGONAL_1_IN_PALACE"
     },
     {
       "name": "Guard",
       "symbol": "仕",
       "quantity": 2,
+      "perPlayer": true,
       "movementRule": "DIAGONAL_1_IN_PALACE"
     },
     {
       "name": "Elephant",
       "symbol": "相",
       "quantity": 2,
+      "perPlayer": true,
       "movementRule": "DIAGONAL_2_ON_HOME_SIDE"
     },
     {
       "name": "Horse",
       "symbol": "傌",
       "quantity": 2,
+      "perPlayer": true,
       "movementRule": "L_SHAPE"
     },
     {
       "name": "Tower",
       "symbol": "俥",
       "quantity": 2,
+      "perPlayer": true,
       "movementRule": "ORTHOGONAL"
     },
     {
       "name": "Cannon",
       "symbol": "炮",
       "quantity": 2,
+      "perPlayer": true,
       "movementRule": "ORTHOGONAL"
     },
     {
       "name": "Pawn",
       "symbol": "兵",
       "quantity": 5,
+      "perPlayer": true,
       "movementRule": "FORWARD_1_SIDEWAYS_AFTER_RIVER"
     }
   ],
