@@ -16,7 +16,7 @@ public class Board {
     private GameConfig config;
 
     /**
-     * Cria o tabuleiro e distribui as peças descritas na configuração.
+     * Cria o tabuleiro e distribui as pecas descritas na configuracao.
      */
     public Board(Player player1, Player player2, RuleSet restriction, GameConfig config) {
         this.config = config;
@@ -30,7 +30,7 @@ public class Board {
     }
 
     /**
-     * Cria a matriz do tabuleiro e aplica as posições iniciais configuradas.
+     * Cria a matriz do tabuleiro e aplica as posicoes iniciais configuradas.
      */
     private void initializeBoard() {
         if ("Trilha".equalsIgnoreCase(config.game)) return;
@@ -44,7 +44,7 @@ public class Board {
     }
 
     /**
-     * Localiza a fábrica e cria a peça correspondente ao tipo declarado no JSON.
+     * Localiza a fabrica e cria a peca correspondente ao tipo declarado no JSON.
      */
     private Piece createPiece(GameConfig.PieceConfig p, Player owner, int row, int column) {
         return switch (p.name.toLowerCase(java.util.Locale.ROOT)) {
@@ -53,13 +53,13 @@ public class Board {
         };
     }
     /**
-     * Verifica se a posição esta dentro dos limites do tabuleiro.
+     * Verifica se a posicao esta dentro dos limites do tabuleiro.
      */
     public boolean isInsideBoard(int x, int y) {
         return x >= 0 && x < this.boardSizeLine && y >= 0 && y < this.boardSizeCol;
     }
     /**
-     * Valida as regras e move uma peça entre duas posições.
+     * Valida as regras e move uma peca entre duas posicoes.
      */
     public boolean movePiece(int originX, int originY, int destinationX, int destinationY) {
       if (!isLegalMove(originX, originY, destinationX, destinationY)) {
@@ -104,7 +104,8 @@ public class Board {
             return false;
         }
 
-      if (piece instanceof Cannon && restriction.usesCaptureRule("CANNON_REQUIRES_ONE_SCREEN")) {
+      if (piece instanceof Cannon && restriction.usesCaptureRule("CANNON_REQUIRES_ONE_SCREEN")
+                && (originX == destinationX || originY == destinationY)) {
             int screens = RuleSet.countObstacles(originX, originY, destinationX, destinationY, this);
             if (destinationPiece == null ? screens != 0 : screens != 1) return false;
         }
@@ -140,52 +141,11 @@ public class Board {
      * Exibe no terminal o tabuleiro atual com seus eixos de coordenadas.
      */
     public void printBoard() {
-      if ("Trilha".equalsIgnoreCase(config.game)) {
-            printTrilhaBoard();
-            return;
-        }
-        System.out.println("\n    a  b  c  d  e  f  g  h  i (Y)");
-        for (int x = 0; x < this.boardSizeLine; x++) {
-            System.out.print(x + "   ");
-            for (int y = 0; y < this.boardSizeCol; y++) {
-                Piece p = this.board[x][y];
-              if (p == null) {
-                    System.out.print(".  ");
-                } else {
-                    System.out.print(p.getSymbol() + " ");
-                }
-            }
-            System.out.println();
-          if (x == 4) {
-                System.out.println("    -------------------------");
-            }
-        }
-        System.out.println("(X)");
+        BoardPrinter.print(this, config.game);
     }
 
     /**
-     * Exibe os pontos e ligacoes do tabuleiro de Trilha no terminal.
-     */
-    private void printTrilhaBoard() {
-        System.out.println("\nTabuleiro da Trilha (linha a-g, coluna 1-7)");
-        System.out.print("    ");
-        for (int col = 0; col < boardSizeCol; col++) System.out.print((col + 1) + "   ");
-        System.out.println();
-        for (int row = 0; row < boardSizeLine; row++) {
-            System.out.print((char) ('a' + row) + "   ");
-            for (int col = 0; col < boardSizeCol; col++) {
-                if (!restriction.isTrilhaNode(row, col)) System.out.print("    ");
-                else {
-                    Piece piece = board[row][col];
-                    System.out.print((piece == null ? "+" : piece.getSymbol()) + "   ");
-                }
-            }
-            System.out.println();
-        }
-    }
-
-    /**
-     * Coloca uma peça em um ponto livre e válido da Trilha.
+     * Coloca uma peca em um ponto livre e valido da Trilha.
      */
     public boolean placeTrilhaPiece(Player player, int row, int column) {
         if (!"Trilha".equalsIgnoreCase(config.game) || player == null
@@ -195,7 +155,7 @@ public class Board {
     }
 
     /**
-     * Remove e retorna a peça que ocupa a posição indicada.
+     * Remove e retorna a peca que ocupa a posicao indicada.
      */
     public Piece removePiece(int row, int column) {
         if (!isInsideBoard(row, column)) return null;
@@ -206,7 +166,7 @@ public class Board {
     }
 
     /**
-     * Conta quantas peças do participante restam no tabuleiro.
+     * Conta quantas pecas do participante restam no tabuleiro.
      */
     public int countPieces(Player player) {
         int count = 0;
@@ -237,7 +197,7 @@ public class Board {
     }
 
     /**
-     * Informa se restam apenas peças defensivas no Xiangqi.
+     * Informa se restam apenas pecas defensivas no Xiangqi.
      */
     public boolean hasOnlyDefensivePiecesRemaining() {
         for (int x = 0; x < this.boardSizeLine; x++) {
@@ -254,7 +214,7 @@ public class Board {
         return true;
     }
     /**
-     * Consulta uma peça; retorna nulo para casa vazia ou coordenada inválida.
+     * Consulta uma peca; retorna nulo para casa vazia ou coordenada invalida.
      */
     public Piece getPiece(int x, int y) {
       if (!isInsideBoard(x, y)) {

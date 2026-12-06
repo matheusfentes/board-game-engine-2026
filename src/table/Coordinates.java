@@ -1,5 +1,7 @@
 package table;
 
+import exception.InvalidPositionException;
+
 /**
  * Converte indices da grade em coordenadas alfanumericas como A1 e vice-versa.
  */
@@ -10,10 +12,10 @@ public final class Coordinates {
     private Coordinates() { }
 
     /**
-     * Converte índice de coluna em letras: A, B, ..., Z, AA.
+     * Converte indice de coluna em letras: A, B, ..., Z, AA.
      */
     public static String columnName(int zeroBasedColumn) {
-        if (zeroBasedColumn < 0) throw new IllegalArgumentException("A coluna não pode ser negativa.");
+        if (zeroBasedColumn < 0) throw new InvalidPositionException("A coluna nao pode ser negativa.");
         StringBuilder name = new StringBuilder();
         for (int value = zeroBasedColumn + 1; value > 0; value = (value - 1) / 26)
             name.insert(0, (char) ('A' + (value - 1) % 26));
@@ -24,12 +26,12 @@ public final class Coordinates {
      * Formata linha e coluna como coordenada, por exemplo A1.
      */
     public static String format(int zeroBasedRow, int zeroBasedColumn) {
-        if (zeroBasedRow < 0) throw new IllegalArgumentException("A linha não pode ser negativa.");
+        if (zeroBasedRow < 0) throw new InvalidPositionException("A linha nao pode ser negativa.");
         return columnName(zeroBasedColumn) + (zeroBasedRow + 1);
     }
 
     /**
-     * Converte letras de coluna em índice; retorna -1 para texto inválido.
+     * Converte letras de coluna em indice; retorna -1 para texto invalido.
      */
     public static int parseColumn(String value) {
         if (value == null || value.isBlank()) return -1;
@@ -44,7 +46,7 @@ public final class Coordinates {
     }
 
     /**
-     * Converte uma coordenada como A1 em indices; retorna nulo se inválida.
+     * Converte uma coordenada como A1 em indices; retorna nulo se invalida.
      */
     public static int[] parse(String value) {
         if (value == null) return null;

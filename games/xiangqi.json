@@ -1,20 +1,8 @@
 {
   "game": "Xiangqi",
-  "board": {
-    "rows": 10,
-    "columns": 9
-  },
-  "position": {
-    "type": "ROW_COLUMN",
-    "indexBase": 0
-  },
-  "players": {
-    "count": 2,
-    "symbols": [
-      "Red",
-      "Black"
-    ]
-  },
+  "board": { "type": "SQUARE_GRID", "rows": 10, "columns": 9 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0},
+  "players": { "count": 2, "symbols": ["Red","Black"]},
   "pieces": [
     {
       "name": "General",

@@ -10,11 +10,11 @@ import java.util.Scanner;
 public final class LineGame implements Game {
     private final GameConfig config;
     /**
-     * Cria um jogo de alinhamento com a configuração previamente validada.
+     * Cria um jogo de alinhamento com a configuracao previamente validada.
      */
     public LineGame(GameConfig config) { this.config = config; }
     /**
-     * Cria uma nova sessão independente para uma partida.
+     * Cria uma nova sessao independente para uma partida.
      */
     public Session newSession() { return new Session(config); }
     /** {@inheritDoc} */
@@ -57,19 +57,19 @@ public final class LineGame implements Game {
             turn = config.players.symbols.indexOf(config.turn.firstPlayer);
         }
         /**
-         * Retorna o número de linhas do tabuleiro.
+         * Retorna o numero de linhas do tabuleiro.
          */
         public int rows() { return cells.length; }
         /**
-         * Retorna o número de colunas do tabuleiro.
+         * Retorna o numero de colunas do tabuleiro.
          */
         public int columns() { return cells[0].length; }
         /**
-         * Informa se a partida usa queda de peças por coluna.
+         * Informa se a partida usa queda de pecas por coluna.
          */
         public boolean isDropGame() { return config.rules.placement.equals("DROP"); }
         /**
-         * Consulta o símbolo armazenado em uma casa sem expor a matriz interna.
+         * Consulta o simbolo armazenado em uma casa sem expor a matriz interna.
          */
         public String cell(int row, int col) { return cells[row][col]; }
         /**
@@ -77,7 +77,7 @@ public final class LineGame implements Game {
          */
         public String currentPlayer() { return config.players.symbols.get(turn); }
         /**
-         * Informa se a partida atingiu uma condição de encerramento.
+         * Informa se a partida atingiu uma condicao de encerramento.
          */
         public boolean isOver() { return winner != null || draw; }
         /**
@@ -89,10 +89,10 @@ public final class LineGame implements Game {
          *
          * @param row linha escolhida; em jogos de queda deve ser {@code -1}
          * @param column coluna escolhida, iniciada em zero
-         * @return mensagem vazia se a jogada foi aplicada ou erro legível
+         * @return mensagem vazia se a jogada foi aplicada ou erro legivel
          */
         public String play(int row, int column) {
-            if (isOver()) return "A partida já terminou.";
+            if (isOver()) return "A partida ja terminou.";
             if (column < 0 || column >= columns()) return "Coluna fora do tabuleiro.";
           if (config.rules.placement.equals("DROP")) {
                 if (row != -1) return "Informe apenas a coluna.";
@@ -101,7 +101,7 @@ public final class LineGame implements Game {
                 if (row < 0) return "Coluna cheia.";
             }
             if (row < 0 || row >= rows()) return "Linha fora do tabuleiro.";
-            if (cells[row][column] != null) return "A casa já está ocupada.";
+            if (cells[row][column] != null) return "A casa ja esta ocupada.";
             cells[row][column] = currentPlayer();
             if (connects(row, column)) winner = currentPlayer();
             else {

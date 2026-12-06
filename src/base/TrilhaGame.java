@@ -6,13 +6,13 @@ import java.util.Scanner;
 import table.Player;
 
 /**
- * Interface de terminal da Trilha; delega regras e fases a sessão compartilhada.
+ * Interface de terminal da Trilha; delega regras e fases a sessao compartilhada.
  */
 public class TrilhaGame implements Game {
     private final GameConfig config;
 
     /**
-     * Cria o adaptador de terminal da Trilha para a configuração informada.
+     * Cria o adaptador de terminal da Trilha para a configuracao informada.
      */
     public TrilhaGame(GameConfig config) { this.config=config; }
 
@@ -28,14 +28,14 @@ public class TrilhaGame implements Game {
             System.out.println("Turno de "+session.activePlayer().getPlayerName()+" ("+session.activePlayer().getColor()+")");
             String result;
           if (session.isCapturePending()) {
-                int[] target=readPosition(scanner,"Ponto da peça que deseja remover (ex.: d4): ");
+                int[] target=readPosition(scanner,"Ponto da peca que deseja remover (ex.: d4): ");
                 result=session.capture(target[0],target[1]);
             } else if (session.isPlacing()) {
-                System.out.println("Peças restantes para colocar: "+session.piecesRemainingToPlace());
+                System.out.println("Pecas restantes para colocar: "+session.piecesRemainingToPlace());
                 int[] destination=readPosition(scanner,"Escolha um ponto vazio (ex.: a1): ");
                 result=session.place(destination[0],destination[1]);
             } else {
-                int[] origin=readPosition(scanner,"Escolha a peça de origem (ex.: a1): ");
+                int[] origin=readPosition(scanner,"Escolha a peca de origem (ex.: a1): ");
                 int[] destination=readPosition(scanner,"Escolha o ponto de destino (ex.: a4): ");
                 result=session.move(origin[0],origin[1],destination[0],destination[1]);
             }
@@ -46,7 +46,7 @@ public class TrilhaGame implements Game {
     }
 
     /**
-     * Le o nome do participante ou usa o símbolo como nome padrao.
+     * Le o nome do participante ou usa o simbolo como nome padrao.
      */
     private String readName(Scanner scanner,String symbol) {
         System.out.print("Nome do jogador "+symbol+": ");
@@ -64,7 +64,7 @@ public class TrilhaGame implements Game {
             if (input.length()==2&&input.charAt(0)>='a'&&input.charAt(0)<='g'
                     &&input.charAt(1)>='1'&&input.charAt(1)<='7')
                 return new int[]{input.charAt(0)-'a',input.charAt(1)-'1'};
-            System.out.println("Formato inválido. Use linha a-g e coluna 1-7 (ex.: a1).");
+            System.out.println("Formato invalido. Use linha a-g e coluna 1-7 (ex.: a1).");
         }
     }
 }

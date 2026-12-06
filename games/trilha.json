@@ -1,24 +1,10 @@
 {
   "game": "Trilha",
-
-  "board": {  "rows": 7, "columns": 7 },
-
+  "board": { "type": "MILL_BOARD", "rows": 7, "columns": 7 },
   "position": { "type": "BOARD_NODE" },
-
-  "players": {
-    "count": 2,
-    "symbols": ["X", "O"]
-  },
-
-  "pieces": [
-    { "name": "Piece", "quantity": 9, "perPlayer": true }
-  ],
-
-  "turn": {
-    "firstPlayer": "X",
-    "order": "ALTERNATING"
-  },
-
+  "players": { "count": 2, "symbols": ["X", "O"] },
+  "pieces": [ { "name": "Piece", "quantity": 9, "perPlayer": true } ],
+  "turn": { "firstPlayer": "X", "order": "ALTERNATING" },
   "rules": {
     "placement": "EMPTY_POSITION",
     "movementRule": ["ADJACENT", "FLY_WITH_3_PIECES"],

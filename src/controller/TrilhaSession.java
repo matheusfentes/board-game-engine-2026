@@ -20,7 +20,7 @@ public final class TrilhaSession {
     private String drawMessage;
 
     /**
-     * Cria uma sessão da Trilha com os participantes e o primeiro turno configurados.
+     * Cria uma sessao da Trilha com os participantes e o primeiro turno configurados.
      */
     public TrilhaSession(GameConfig config, Player[] players) {
         this.config=config;
@@ -32,7 +32,7 @@ public final class TrilhaSession {
     }
 
     /**
-     * Retorna o tabuleiro associado a sessão.
+     * Retorna o tabuleiro associado a sessao.
      */
     public Board board() { return board; }
     /**
@@ -40,15 +40,15 @@ public final class TrilhaSession {
      */
     public Player activePlayer() { return players[currentPlayerIndex]; }
     /**
-     * Retorna o adversário do participante ativo.
+     * Retorna o adversario do participante ativo.
      */
     public Player opponent() { return players[1-currentPlayerIndex]; }
     /**
-     * Informa se o participante ativo ainda esta colocando peças.
+     * Informa se o participante ativo ainda esta colocando pecas.
      */
     public boolean isPlacing() { return placed[currentPlayerIndex]<config.pieces.get(0).quantity; }
     /**
-     * Retorna quantas peças faltam ao participante ativo nesta fase.
+     * Retorna quantas pecas faltam ao participante ativo nesta fase.
      */
     public int piecesRemainingToPlace() { return config.pieces.get(0).quantity-placed[currentPlayerIndex]; }
     /**
@@ -66,46 +66,46 @@ public final class TrilhaSession {
     public String status() {
         String terminal=terminalStatus();
         if (terminal!=null) return terminal;
-        if (capturePending) return "Trilha formada: selecione uma peça adversária para capturar.";
-        if (isPlacing()) return "Colocação — turno de "+activePlayer().getPlayerName()+". Escolha uma casa vazia.";
-        return "Movimento — turno de "+activePlayer().getPlayerName()+". Selecione uma peça.";
+        if (capturePending) return "Trilha formada: selecione uma peca adversaria para capturar.";
+        if (isPlacing()) return "Colocacao — turno de "+activePlayer().getPlayerName()+". Escolha uma casa vazia.";
+        return "Movimento — turno de "+activePlayer().getPlayerName()+". Selecione uma peca.";
     }
 
     /**
-     * Valida e executa a colocacao de uma peça da Trilha.
+     * Valida e executa a colocacao de uma peca da Trilha.
      *
      * @param row linha do ponto escolhido, iniciada em zero
      * @param column coluna do ponto escolhido, iniciada em zero
-     * @return texto vazio em caso de sucesso ou mensagem de validação
+     * @return texto vazio em caso de sucesso ou mensagem de validacao
      */
     public String place(int row,int column) {
-        if (isOver()) return "A partida já terminou.";
-        if (!isPlacing()) return "A fase de colocação já terminou.";
+        if (isOver()) return "A partida ja terminou.";
+        if (!isPlacing()) return "A fase de colocacao ja terminou.";
         Player active=activePlayer(), opponent=opponent();
-        if (!board.placeTrilhaPiece(active,row,column)) return "Ponto inválido ou ocupado. Tente novamente.";
+        if (!board.placeTrilhaPiece(active,row,column)) return "Ponto invalido ou ocupado. Tente novamente.";
         placed[currentPlayerIndex]++;
         afterAction(row,column,active,opponent);
         return "";
     }
 
     /**
-     * Valida e executa o movimento de uma peça da Trilha.
+     * Valida e executa o movimento de uma peca da Trilha.
      *
-     * @param originRow linha da peça selecionada
-     * @param originColumn coluna da peça selecionada
+     * @param originRow linha da peca selecionada
+     * @param originColumn coluna da peca selecionada
      * @param destinationRow linha do destino
      * @param destinationColumn coluna do destino
-     * @return texto vazio em caso de sucesso ou mensagem de validação
+     * @return texto vazio em caso de sucesso ou mensagem de validacao
      */
     public String move(int originRow,int originColumn,int destinationRow,int destinationColumn) {
-        if (isOver()) return "A partida já terminou.";
+        if (isOver()) return "A partida ja terminou.";
         if (capturePending) return "Resolva a captura pendente antes de mover.";
-        if (isPlacing()) return "Coloque todas as peças antes de iniciar os movimentos.";
+        if (isPlacing()) return "Coloque todas as pecas antes de iniciar os movimentos.";
         Piece source=board.getPiece(originRow,originColumn);
         if (source==null||source.getPlayer().getPlayerCode()!=activePlayer().getPlayerCode())
-            return "Selecione uma peça sua.";
+            return "Selecione uma peca sua.";
         if (!board.movePiece(originRow,originColumn,destinationRow,destinationColumn))
-            return "Movimento inválido. Escolha um ponto vazio adjacente ou use o voo quando permitido.";
+            return "Movimento invalido. Escolha um ponto vazio adjacente ou use o voo quando permitido.";
         afterAction(destinationRow,destinationColumn,activePlayer(),opponent());
         return "";
     }
@@ -113,15 +113,15 @@ public final class TrilhaSession {
     /**
      * Valida e conclui uma captura pendente da Trilha.
      *
-     * @param row linha da peça adversaria escolhida
-     * @param column coluna da peça adversaria escolhida
-     * @return texto vazio em caso de sucesso ou mensagem de validação
+     * @param row linha da peca adversaria escolhida
+     * @param column coluna da peca adversaria escolhida
+     * @return texto vazio em caso de sucesso ou mensagem de validacao
      */
     public String capture(int row,int column) {
-        if (!capturePending) return "Não há captura pendente.";
+        if (!capturePending) return "Nao ha captura pendente.";
         Piece target=board.getPiece(row,column);
         if (!board.getRuleSet().canCaptureTrilhaPiece(board,target,activePlayer().getColor()))
-            return "Escolha uma peça adversária que possa ser capturada.";
+            return "Escolha uma peca adversaria que possa ser capturada.";
         board.removePiece(row,column);
         capturePending=false;
         finishTurn(true);
@@ -148,7 +148,7 @@ public final class TrilhaSession {
       if (!captured&&board.countPieces(players[0])==threshold&&board.countPieces(players[1])==threshold) {
             noCaptureTurns++;
             if (noCaptureTurns>=config.rules.drawCondition.turns)
-                drawMessage="EMPATE: sem captura por "+noCaptureTurns+" turnos com "+threshold+" peças restantes por jogador.";
+                drawMessage="EMPATE: sem captura por "+noCaptureTurns+" turnos com "+threshold+" pecas restantes por jogador.";
         } else noCaptureTurns=0;
         currentPlayerIndex=1-currentPlayerIndex;
     }
@@ -161,11 +161,11 @@ public final class TrilhaSession {
         if (capturePending||isPlacing()) return null;
         Player active=activePlayer(), opponent=opponent();
         if (board.countPieces(active)<config.rules.winCondition.quantity)
-            return "VITÓRIA: "+opponent.getPlayerName()+" (menos peças que o limite).";
+            return "VITORIA: "+opponent.getPlayerName()+" (menos pecas que o limite).";
         if (config.rules.additionalWinCondition!=null
                 && "OPPONENT_HAS_NO_LEGAL_MOVE".equals(config.rules.additionalWinCondition.type)
                 && !board.hasAnyTrilhaLegalMove(active))
-            return "VITÓRIA: "+opponent.getPlayerName()+" (adversário sem jogadas legais).";
+            return "VITORIA: "+opponent.getPlayerName()+" (adversario sem jogadas legais).";
         return null;
     }
 }

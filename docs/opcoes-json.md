@@ -1,96 +1,149 @@
-# Guia das configurações JSON
+# Tutorial: criar jogos com arquivos JSON
 
-Este guia explica o que pode ser ajustado nos arquivos em `games/` e quais valores o código reconhece atualmente. A validação ocorre no carregamento, antes da partida. Identificadores são valores exatos; um nome novo de regra só será aceito depois que sua implementação for registrada na Engine.
+A Engine aceita novas **configuracoes** sem alterar Java quando elas combinam modos e regras que ja estao implementados. Salve cada configuracao como um arquivo `.json` dentro de `games/`; o menu do terminal e o da GUI encontram o arquivo automaticamente.
 
-## Campos compartilhados
+> O JSON escolhe e combina comportamentos registrados. Ele nao cria um algoritmo inedito. Atualmente, jogos de alinhamento usam `LineGame`; a Trilha e o Xiangqi oferecem regras de captura. Um modo de jogo ou regra completamente novo exige implementacao Java.
 
-| Campo | Valores e efeito | Observações |
-|---|---|---|
-| `game` | `Xiangqi`, `Trilha` ou `LineGame` | Seleciona uma fábrica registrada. Os nomes não selecionam classes arbitrárias. |
-| `board.rows`, `board.columns` | Inteiros positivos | Xiangqi exige 10×9; Trilha exige 7×7; LineGame aceita dimensões configuráveis. |
-| `position.type` | `ROW_COLUMN` ou `BOARD_NODE` | LineGame e Xiangqi usam `ROW_COLUMN`; Trilha usa `BOARD_NODE`. |
-| `position.indexBase` | Inteiro não negativo, opcional | Xiangqi exige 0. Os demais modos não usam essa base na lógica atual. |
-| `players.count`, `players.symbols` | Dois jogadores e dois símbolos não vazios e únicos | Xiangqi exige `Red`, `Black`; Trilha exige `X`, `O`; LineGame usa os símbolos para marcar as casas. |
-| `turn.firstPlayer` | Um dos valores de `players.symbols` | Determina quem inicia. |
-| `turn.order` | `ALTERNATING` | É a única ordem implementada. |
-| `turn.timeLimitSeconds` | Inteiro não negativo | Xiangqi aceita relógio; Trilha e LineGame exigem 0 ou ausência do campo. |
-| `pieces` | Lista de peças tipadas | Exigida no Xiangqi e na Trilha. LineGame não usa peças tipadas e deve omitir o campo. |
-| `initialPosition` | Lista `{player, piece, row, column}` | Xiangqi exige uma posição completa. Trilha e LineGame começam vazios e não aceitam lista preenchida. |
-| `rules` | Colocação, movimento, captura e condições de fim | Os valores válidos dependem do modo, detalhados abaixo. |
+## Passo a passo
 
-## Xiangqi
+1. Copie o JSON de exemplo mais parecido com o jogo que deseja criar.
+2. Salve a copia em `games/` com um nome novo, por exemplo `meu-jogo.json`.
+3. Altere somente campos e identificadores listados neste tutorial. Mantenha o formato JSON: aspas duplas, virgulas entre campos e sem virgula depois do ultimo campo.
+4. Confira se os valores relacionados continuam coerentes. Por exemplo, `DROP` exige `movementRule: ["DROP"]`.
+5. Inicie o jogo pelo menu da GUI/terminal ou informe o caminho do arquivo diretamente. O `GameLoader` valida o arquivo antes de iniciar.
 
-O modo requer grade 10×9, `ROW_COLUMN` com `indexBase: 0` e participantes `Red` e `Black`. A lista `pieces` define as peças que podem aparecer e como são construídas:
+Se o carregador apontar um campo ou regra desconhecida, compare a configuracao com um exemplo funcional e com as tabelas abaixo.
 
-| Campo da peça | Efeito |
-|---|---|
-| `name` | Tipo registrado: `General`, `Guard`, `Elephant`, `Horse`, `Tower`, `Cannon` ou `Pawn`. Cada tipo deve aparecer uma vez na lista. |
-| `symbol` | Caractere mostrado no tabuleiro. Pode ser alterado sem mudar o movimento. |
-| `quantity` | Quantidade esperada nas posições iniciais. |
-| `perPlayer` | `true`: a quantidade vale para cada lado. `false`: vale para a partida toda. |
-| `movementRule` | Estratégia registrada atribuída à peça, independente de seu nome. |
+## Tutorial 1: criar um jogo de alinhamento
 
-Regras de movimento disponíveis em `pieces[].movementRule`:
+Este exemplo cria um jogo novo em uma grade retangular 5×7. Os jogadores escolhem qualquer casa vazia e vencem ao alinhar quatro simbolos na horizontal, vertical ou diagonal. Ele usa somente regras ja existentes.
 
-| Identificador | Movimento validado |
-|---|---|
-| `ORTHOGONAL_1_IN_PALACE` | Uma casa na horizontal ou vertical, permanecendo no palácio do lado da peça. |
-| `DIAGONAL_1_IN_PALACE` | Uma casa na diagonal, permanecendo no palácio do lado da peça. |
-| `DIAGONAL_2_ON_HOME_SIDE` | Duas casas na diagonal, sem atravessar o rio e sem peça bloqueando o ponto intermediário. |
-| `L_SHAPE` | Movimento em L; a casa intermediária na direção longa precisa estar livre. |
-| `ORTHOGONAL` | Qualquer distância na horizontal ou vertical. A regra global `PATH_MUST_BE_CLEAR` controla bloqueios; para o canhão, a regra de captura também determina o salto sobre uma peça. |
-| `FORWARD_1_SIDEWAYS_AFTER_RIVER` | Um passo para frente; depois de cruzar o rio, também um passo para os lados. |
-
-Regras gerais válidas: `placement: FIXED`; `rules.movementRule`: `PATH_MUST_BE_CLEAR`, `GENERAL_MUST_STAY_SAFE`; `rules.captureRule`: `OPPONENT_ONLY`, `CANNON_REQUIRES_ONE_SCREEN`; vitória `CHECKMATE_OR_NO_LEGAL_MOVE`; empate `ONLY_DEFENSIVE_PIECES_REMAIN`.
-
-Alterar `quantity` também exige ajustar `initialPosition` para que as contagens coincidam. A estratégia de movimento atribuída no JSON muda a validação real de movimento. A regra de captura do canhão pode ser ligada ou removida para alterar o comportamento correspondente.
-
-## Trilha
-
-O modo requer tabuleiro 7×7, `BOARD_NODE`, jogadores `X` e `O` e uma definição de peça:
+Crie `games/meu-alinhamento.json` com este conteudo:
 
 ```json
-"pieces": [{ "name": "Piece", "quantity": 9, "perPlayer": true }]
+{
+  "game": "LineGame",
+  "board": { "type": "SQUARE_GRID", "rows": 5, "columns": 7 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["X", "O"] },
+  "turn": { "firstPlayer": "O", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "EMPTY_POSITION",
+    "movementRule": ["PLACE_ANY_EMPTY"],
+    "captureRule": ["NONE"],
+    "winCondition": { "type": "CONNECT_N", "quantity": 4 },
+    "drawCondition": { "type": "BOARD_FULL" }
+  }
+}
 ```
 
-`quantity` define quantas peças cada jogador coloca e não pode exceder a capacidade dos 24 pontos. `rules.winCondition.quantity` define o limite de peças para vitória e a quantidade a partir da qual o voo fica disponível. `turn.timeLimitSeconds` deve ser 0 ou omitido, e não se declara `initialPosition`.
+O que voce pode mudar neste exemplo:
 
-Valores reconhecidos:
+- `board.rows` e `board.columns`: dimensoes positivas. A quantidade para vencer nao pode superar a maior dimensao.
+- `players.symbols`: dois simbolos diferentes que serao exibidos nas casas.
+- `turn.firstPlayer`: deve ser um dos simbolos declarados.
+- `rules.placement`: `EMPTY_POSITION` deixa escolher uma casa livre; `DROP` solta a peca na casa vazia mais baixa da coluna.
+- `rules.movementRule`: use `PLACE_ANY_EMPTY` com `EMPTY_POSITION` ou `DROP` com `DROP`.
+- `rules.winCondition.quantity`: quantidade de simbolos em linha para vencer.
 
-- `placement`: `EMPTY_POSITION`.
-- `movementRule`: `ADJACENT`, `FLY_WITH_3_PIECES`.
-- `captureRule`: `AFTER_MILL`, `PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS`.
-- vitória: `OPPONENT_HAS_LESS_THAN`; condição adicional `OPPONENT_HAS_NO_LEGAL_MOVE`.
-- empate: `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD` (ou o identificador legado `NO_CAPTURE_FOR_TURNS_WITH_3_PIECES`) e `turns` positivo.
+Para fazer um Connect Four, por exemplo, use `DROP`, `movementRule: ["DROP"]`, grade 6×7 e `quantity: 4`. O arquivo `games/line-connect-4x6.json` e outro exemplo funcional: grade 4×6, colocacao livre e quatro em linha.
 
-Remover `PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS` permite capturar uma peça adversária mesmo que esteja em uma trilha. `AFTER_MILL` é obrigatório na validação da Trilha; removê-lo faz o carregador rejeitar o JSON, então não é uma opção válida para criar uma partida Trilha sem captura automática.
+## Tutorial 2: criar uma variante com captura
 
-## LineGame: jogos de alinhamento
+A Trilha ja implementa colocacao de pecas, formacao de trilhas e captura da peca adversaria depois de formar uma trilha. Vamos criar uma variante com sete pecas por jogador. Esta variante tambem remove a protecao de pecas que estao em uma trilha: ao formar uma trilha, uma peca adversaria pode ser capturada mesmo que tambem esteja protegida por uma trilha.
 
-Este modo serve para Jogo da Velha, Connect Four e outras combinações das regras de alinhamento implementadas. Não declara `pieces` nem `initialPosition`. Requer dois jogadores, `ROW_COLUMN`, sem relógio e tabuleiro com dimensões positivas.
+Crie `games/trilha-sete-pecas.json`:
 
-| Campo | Valores válidos | Efeito |
-|---|---|---|
-| `rules.placement` | `EMPTY_POSITION` | O jogador escolhe qualquer casa vazia. `movementRule` precisa ser `PLACE_ANY_EMPTY`. |
-| `rules.placement` | `DROP` | O jogador escolhe uma coluna e a peça ocupa a casa vazia mais baixa. `movementRule` precisa ser `DROP`. |
-| `rules.captureRule` | `NONE` | LineGame não captura peças. |
-| `rules.winCondition` | `{"type":"CONNECT_N","quantity":N}` | Vence quem alinhar N símbolos na horizontal, vertical ou diagonal. N deve ser ao menos 2 e não pode exceder a maior dimensão do tabuleiro. |
-| `rules.drawCondition` | `{"type":"BOARD_FULL"}` | Empate quando não há mais casas disponíveis e ninguém venceu. |
+```json
+{
+  "game": "Trilha",
+  "board": { "type": "MILL_BOARD", "rows": 7, "columns": 7 },
+  "position": { "type": "BOARD_NODE" },
+  "players": { "count": 2, "symbols": ["X", "O"] },
+  "pieces": [
+    { "name": "Piece", "quantity": 7, "perPlayer": true }
+  ],
+  "turn": { "firstPlayer": "X", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "EMPTY_POSITION",
+    "movementRule": ["ADJACENT", "FLY_WITH_3_PIECES"],
+    "captureRule": ["AFTER_MILL"],
+    "winCondition": {
+      "type": "OPPONENT_HAS_LESS_THAN",
+      "quantity": 3
+    },
+    "additionalWinCondition": {
+      "type": "OPPONENT_HAS_NO_LEGAL_MOVE"
+    },
+    "drawCondition": {
+      "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD",
+      "turns": 10
+    }
+  }
+}
+```
 
-Exemplos incluídos:
+Neste exemplo:
 
-| Arquivo | Tabuleiro | Colocação | Alinhamento |
-|---|---:|---|---:|
-| `jogo-da-velha.json` | 3×3 | Casa livre | 3 |
-| `connect-four.json` | 6×7 | Queda por coluna | 4 |
-| `mini-connect.json` | 4×5 | Queda por coluna | 3 |
+- `pieces[0].quantity` define sete pecas para cada jogador; `perPlayer: true` aplica a quantidade aos dois.
+- `AFTER_MILL` e obrigatorio: a captura acontece depois que o jogador forma uma trilha.
+- `PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS` e opcional. Quando incluido, pecas em trilhas ficam protegidas enquanto existir outra peca adversaria fora de trilha. Quando removido, como acima, essa protecao nao se aplica.
+- `winCondition.quantity` define o limite de pecas para a vitoria por quantidade e o limite usado pela regra de voo. Ele nao pode superar `pieces[0].quantity`.
+- `turns` define o limite da condicao de empate e precisa ser positivo.
 
-Para criar uma variante, copie um desses arquivos e altere as dimensões, símbolos, primeiro jogador, modo de colocação e quantidade de alinhamento respeitando as combinações acima. O mesmo controlador usa a nova configuração sem uma classe Java específica por variante.
+A Trilha continua sendo Trilha: o JSON altera parametros e uma captura ja implementada, mas nao troca o formato do tabuleiro nem inventa outro algoritmo de captura. Para um jogo de captura com regras diferentes, sera necessario adicionar a regra ao codigo da Engine.
 
-## Inconsistências comuns
+## Opcoes compartilhadas e validacao
 
-- Se LineGame reclamar de `pieces`, confirme que o JSON omite esse campo e que os fontes foram recompilados; classes antigas em `out` ou `target/classes` podem não corresponder ao código atual.
-- Ao trocar `DROP` por `EMPTY_POSITION` (ou o inverso), atualize também `movementRule`.
-- Ao mudar quantidade de peças Xiangqi, ajuste as posições iniciais correspondentes.
-- Não adicione identificadores arbitrários esperando criar novas regras somente pelo JSON. As estratégias devem existir e estar registradas no código.
-- Campos ausentes, dimensões inválidas, tipos desconhecidos e combinações incoerentes são rejeitados pelo `GameLoader` com mensagem de configuração inválida.
+| Campo | Valores/restricoes atuais |
+|---|---|
+| `game` | `LineGame`, `Trilha` ou `Xiangqi`. Seleciona uma implementacao existente. |
+| `board.rows`, `board.columns` | Inteiros positivos. LineGame aceita dimensoes configuraveis; Trilha exige 7×7; Xiangqi exige 10×9. |
+| `position.type` | `ROW_COLUMN` para LineGame/Xiangqi; `BOARD_NODE` para Trilha. |
+| `players.count`, `players.symbols` | Exatamente dois simbolos distintos e nao vazios. Trilha exige `X` e `O`; Xiangqi exige `Red` e `Black`. |
+| `turn.firstPlayer` | Precisa corresponder a um simbolo de `players.symbols`. |
+| `turn.order` | Somente `ALTERNATING`. |
+| `turn.timeLimitSeconds` | Inteiro nao negativo. Trilha e LineGame usam 0; Xiangqi aceita limite positivo. |
+| `pieces` | Obrigatorio para Trilha e Xiangqi; omitido em LineGame. |
+| `initialPosition` | Xiangqi exige uma posicao completa; LineGame e Trilha comecam sem pecas posicionadas. |
+| `rules` | Os valores aceitos dependem do modo. Identificadores precisam corresponder exatamente aos nomes abaixo. |
+
+### Regras de LineGame
+
+- `placement`: `EMPTY_POSITION` ou `DROP`.
+- `movementRule`: respectivamente `PLACE_ANY_EMPTY` ou `DROP`.
+- `captureRule`: somente `NONE`.
+- `winCondition`: `CONNECT_N` e quantidade inteira de 2 ate a maior dimensao.
+- `drawCondition`: somente `BOARD_FULL`.
+
+### Regras de captura da Trilha
+
+- `placement`: somente `EMPTY_POSITION`.
+- `movementRule`: precisa conter `ADJACENT`; `FLY_WITH_3_PIECES` e opcional.
+- `captureRule`: precisa conter `AFTER_MILL`; `PROTECTED_UNLESS_ALL_OPPONENT_PIECES_IN_MILLS` e opcional.
+- `winCondition`: `OPPONENT_HAS_LESS_THAN` com quantidade positiva.
+- `additionalWinCondition`: `OPPONENT_HAS_NO_LEGAL_MOVE`.
+- `drawCondition`: `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD` (ou o identificador legado `NO_CAPTURE_FOR_TURNS_WITH_3_PIECES`) com `turns` positivo.
+
+### Regras configuraveis do Xiangqi
+
+O Xiangqi exige uma definicao por tipo em `pieces`: `General`, `Guard`, `Elephant`, `Horse`, `Tower`, `Cannon` e `Pawn`. Cada tipo aparece uma vez. O JSON pode mudar `symbol` (texto exibido), `quantity`, `perPlayer` e `movementRule`; ajuste `initialPosition` para que as quantidades configuradas existam no tabuleiro.
+
+| `movementRule` | Comportamento |
+|---|---|
+| `ORTHOGONAL_1_IN_PALACE` | Uma casa na horizontal ou vertical, dentro do palacio. |
+| `DIAGONAL_1_IN_PALACE` | Uma casa na diagonal, dentro do palacio. |
+| `DIAGONAL_2_ON_HOME_SIDE` | Duas casas na diagonal, no lado de origem e com o ponto intermediario livre. |
+| `L_SHAPE` | Movimento em L, com a casa intermediaria da perna longa livre. |
+| `ORTHOGONAL` | Qualquer distancia horizontal ou vertical; `PATH_MUST_BE_CLEAR` aplica o bloqueio do caminho. |
+| `FORWARD_1_SIDEWAYS_AFTER_RIVER` | Um passo para frente; depois de cruzar o rio, tambem um passo para os lados. |
+
+A captura normal usa `OPPONENT_ONLY`. `CANNON_REQUIRES_ONE_SCREEN` habilita a captura do canhao com exatamente uma peca entre ele e o alvo. As regras globais `PATH_MUST_BE_CLEAR` e `GENERAL_MUST_STAY_SAFE` sao obrigatorias na configuracao atual. O JSON pode alterar as estrategias registradas, mas nao pode inventar uma estrategia ou um tipo de peca novo.
+
+## Abrir e testar a configuracao
+
+- Na GUI, use **Menu de jogos**; arquivos novos salvos em `games/` aparecem na lista.
+- No terminal, escolha o arquivo no menu ou execute `Main games/meu-alinhamento.json`.
+- Erros de sintaxe JSON, campos obrigatorios ausentes, dimensoes invalidas e identificadores desconhecidos sao rejeitados antes de criar a partida.
+
+Para criar um comportamento que nao aparece neste tutorial, primeiro sera necessario implementar e registrar a nova regra ou condicao no Java. Depois disso, ela podera ser selecionada por JSON.

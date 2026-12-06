@@ -9,7 +9,7 @@ import table.RuleSet;
 import config.GameConfig;
 
 /**
- * Controla turno, relógio, jogadas e condições de término do Xiangqi.
+ * Controla turno, relogio, jogadas e condicoes de termino do Xiangqi.
  */
 public class GameManagement {
     private long startTimeMillis;
@@ -20,7 +20,7 @@ public class GameManagement {
     private GameConfig config;
 
     /**
-     * Cria o controlador e inicializa o relógio e o jogador inicial.
+     * Cria o controlador e inicializa o relogio e o jogador inicial.
      */
     public GameManagement(Board board, Player[] players, GameConfig config) {
         this.startTimeMillis = System.currentTimeMillis();
@@ -42,8 +42,8 @@ public class GameManagement {
      */
     public static Board initializeGame(Scanner sc, RuleSet restriction, GameConfig config) {
         System.out.println("Bem-vindo ao Xiangqi!");
-        System.out.println("Os jogadores devem buscar aplicar um Xeque-Mate no General adversário (帥), deixando-o encurralado ou eliminando-o.");
-        System.out.println("O jogo pode acabar quando seu tempo de jogada terminar, então pense o mais rápido possível na sua jogada!\n");
+        System.out.println("Os jogadores devem buscar aplicar um Xeque-Mate no General adversario (帥), deixando-o encurralado ou eliminando-o.");
+        System.out.println("O jogo pode acabar quando seu tempo de jogada terminar, entao pense o mais rapido possivel na sua jogada!\n");
 
         System.out.println("Digite o nome do jogador 1: ");
         String name1 = sc.nextLine();
@@ -61,7 +61,7 @@ public class GameManagement {
         return gameBoard;
     }
     /**
-     * Localiza o índice do participante ativo para consultar o relógio.
+     * Localiza o indice do participante ativo para consultar o relogio.
      */
     private int getCurrentTurnIndex() {
         for (int i = 0; i < this.gamePlayers.length; i++) {
@@ -72,7 +72,7 @@ public class GameManagement {
         return 0;
     }
     /**
-     * Avalia as condições de tempo, empate e falta de jogadas.
+     * Avalia as condicoes de tempo, empate e falta de jogadas.
      */
     public boolean isGameOver() {
       if (config.turn.timeLimitSeconds > 0 && this.getTime() <= 0) {
@@ -89,9 +89,9 @@ public class GameManagement {
                 && !this.gameBoard.hasAnyLegalMove(this.currentTurn.getColor())) {
             boolean checkmate = RuleSet.isPlayerInCheck(this.currentTurn.getColor(), this.gameBoard);
           if (checkmate) {
-                System.out.println("\n[Fim de Jogo] Xeque-mate!");
+                System.out.println("\n[Fim de Jogo] Xeque-mate! O General esta em xeque e nao existe jogada legal para salva-lo.");
             } else {
-                System.out.println("\n[Fim de Jogo] O jogador nao tem movimentos legais!");
+                System.out.println("\n[Fim de Jogo] Afogamento! O jogador nao esta em xeque, mas nao possui movimentos legais.");
             }
             System.out.println(this.currentTurn.getPlayerName() + " perdeu a partida!");
           for (Player player : this.gamePlayers) {
@@ -137,18 +137,27 @@ public class GameManagement {
 
         Piece piece = this.gameBoard.getPiece(originX, originY);
       if (piece == null) {
-            return "Não há peça na casa selecionada.";
+            return "Jogada nao realizada: a casa de origem esta vazia. Selecione uma casa que contenha uma peca sua.";
         }
       if (!piece.getPlayer().getColor().equalsIgnoreCase(this.currentTurn.getColor())) {
-            return "Selecione uma peça de " + this.currentTurn.getPlayerName() + ".";
+            return "Jogada nao realizada: essa peca pertence ao adversario. Selecione uma peca de " + this.currentTurn.getPlayerName() + ".";
         }
+        if (!this.gameBoard.isInsideBoard(destX, destY))
+            return "Jogada nao realizada: o destino esta fora dos limites do tabuleiro.";
+        if (originX == destX && originY == destY)
+            return "Jogada nao realizada: escolha uma casa diferente da origem.";
+        Piece destination = this.gameBoard.getPiece(destX, destY);
+        if (destination != null && destination.getPlayer().getColor().equalsIgnoreCase(this.currentTurn.getColor()))
+            return "Jogada nao realizada: a casa de destino ja contem uma peca sua. Escolha uma casa livre ou capture uma peca adversaria.";
         boolean moveSuccess = this.gameBoard.movePiece(originX, originY, destX, destY);
 
       if (moveSuccess) {
             this.switchTurn();
             return null;
         } else {
-            return "Movimento inválido para essa peça.";
+            if (RuleSet.isPlayerInCheck(this.currentTurn.getColor(), this.gameBoard))
+                return "Jogada nao realizada: seu General esta em xeque. Mova o General, capture a peca atacante ou bloqueie o ataque para sair do xeque.";
+            return "Jogada nao realizada: esse movimento nao e permitido. Confira o movimento da peca, casas bloqueadas, regras de captura do canhao e se o General ficaria em xeque. O tabuleiro nao foi alterado.";
         }
     }
     /**
@@ -158,7 +167,7 @@ public class GameManagement {
         this.currentTurn=this.gamePlayers[(getCurrentTurnIndex()+1)%this.gamePlayers.length];
     }
     /**
-     * Calcula o tempo restante; retorna -1 quando não ha limite.
+     * Calcula o tempo restante; retorna -1 quando nao ha limite.
      */
     public int getTime() {
         if (config.turn.timeLimitSeconds == 0) return -1;

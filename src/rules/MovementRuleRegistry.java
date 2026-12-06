@@ -50,7 +50,7 @@ public final class MovementRuleRegistry {
      */
     private MovementRuleRegistry() { }
     /**
-     * Registra uma fábrica ou estratégia pelo identificador usado na configuração.
+     * Registra uma fabrica ou estrategia pelo identificador usado na configuracao.
      */
     public static void register(String id, MovementRule rule) {
         RULES.put(Objects.requireNonNull(id).toUpperCase(Locale.ROOT), Objects.requireNonNull(rule));
@@ -60,14 +60,14 @@ public final class MovementRuleRegistry {
      */
     public static boolean supports(String id) { return id != null && RULES.containsKey(id.toUpperCase(Locale.ROOT)); }
     /**
-     * Consulta a estratégia registrada para validar um movimento.
+     * Consulta a estrategia registrada para validar um movimento.
      */
     public static boolean allows(String id, Piece piece, int row, int column, Board board) {
         MovementRule rule=RULES.get(id.toUpperCase(Locale.ROOT));
         return rule!=null && rule.allows(piece,row,column,board);
     }
     /**
-     * Retorna os identificadores registrados em uma coleção somente para leitura.
+     * Retorna os identificadores registrados em uma colecao somente para leitura.
      */
     public static Set<String> identifiers() { return Collections.unmodifiableSet(RULES.keySet()); }
 }

@@ -8,12 +8,12 @@ import table.RuleSet;
 import config.GameConfig;
 
 /**
- * Interface de terminal do Xiangqi; delega estado e validação ao tabuleiro e controlador.
+ * Interface de terminal do Xiangqi; delega estado e validacao ao tabuleiro e controlador.
  */
 public class XiangqiGame implements Game {
     private final GameConfig config;
     /**
-     * Cria o adaptador de terminal do Xiangqi para a configuração informada.
+     * Cria o adaptador de terminal do Xiangqi para a configuracao informada.
      */
     public XiangqiGame(GameConfig config) { this.config = config; }
 

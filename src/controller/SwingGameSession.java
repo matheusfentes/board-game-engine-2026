@@ -26,7 +26,7 @@ public final class SwingGameSession {
     private int selectedRow=-1, selectedColumn=-1;
 
     /**
-     * Cria o adaptador gráfico e a sessão correspondente ao tipo de jogo.
+     * Cria o adaptador grafico e a sessao correspondente ao tipo de jogo.
      */
     public SwingGameSession(GameConfig config) {
         this.config=config;
@@ -62,11 +62,11 @@ public final class SwingGameSession {
      */
     public int columns() { return kind==Kind.LINE?line.columns():board.getBoardSizeCol(); }
     /**
-     * Informa se a partida usa queda de peças por coluna.
+     * Informa se a partida usa queda de pecas por coluna.
      */
     public boolean isDropGame() { return kind==Kind.LINE&&line.isDropGame(); }
     /**
-     * Informa se a coordenada pertence a uma casa válida para este jogo.
+     * Informa se a coordenada pertence a uma casa valida para este jogo.
      */
     public boolean isPlayable(int row,int column) {
         if (row<0||row>=rows()||column<0||column>=columns()) return false;
@@ -81,7 +81,7 @@ public final class SwingGameSession {
         return piece==null?null:piece.getPlainSymbol();
     }
     /**
-     * Retorna o identificador do dono da peça na casa, se houver.
+     * Retorna o identificador do dono da peca na casa, se houver.
      */
     public String cellOwner(int row,int column) {
         if (kind==Kind.LINE) return line.cell(row,column);
@@ -93,7 +93,7 @@ public final class SwingGameSession {
      */
     public boolean isSelected(int row,int column) { return row==selectedRow&&column==selectedColumn; }
     /**
-     * Informa se a casa e destino legal para a peça selecionada.
+     * Informa se a casa e destino legal para a peca selecionada.
      */
     public boolean isLegalDestination(int row,int column) {
         if (selectedRow<0||!isPlayable(row,column)) return false;
@@ -110,7 +110,7 @@ public final class SwingGameSession {
         return active.getPlayerName()+" ("+active.getColor()+")";
     }
     /**
-     * Informa se a partida atingiu uma condição de encerramento.
+     * Informa se a partida atingiu uma condicao de encerramento.
      */
     public boolean isOver() {
         if (kind==Kind.LINE) return line.isOver();
@@ -118,7 +118,7 @@ public final class SwingGameSession {
         return xiangqiStatus()!=null;
     }
     /**
-     * Localiza o índice visual do participante pelo identificador de dono.
+     * Localiza o indice visual do participante pelo identificador de dono.
      */
     public int ownerIndex(String owner) {
         if (owner==null) return -1;
@@ -133,7 +133,7 @@ public final class SwingGameSession {
         if (kind==Kind.LINE) return line.status();
         if (kind==Kind.TRILHA) return trilha.status();
         String terminal=xiangqiStatus();
-        return terminal!=null?terminal:"Turno — "+currentPlayer()+". Selecione uma peça.";
+        return terminal!=null?terminal:"Turno — "+currentPlayer()+". Selecione uma peca.";
     }
 
     /**
@@ -146,19 +146,19 @@ public final class SwingGameSession {
     }
 
     /**
-     * Interpreta a selecao de peça e o destino clicado no Xiangqi.
+     * Interpreta a selecao de peca e o destino clicado no Xiangqi.
      */
     private String clickXiangqi(int row,int column) {
-        if (xiangqiStatus()!=null) return "A partida já terminou.";
+        if (xiangqiStatus()!=null) return "A partida ja terminou.";
         Piece clicked=board.getPiece(row,column);
       if (selectedRow<0) {
-            if (clicked==null) return "Selecione uma casa que contenha uma peça.";
-            if (!clicked.getPlayer().getColor().equalsIgnoreCase(xiangqi.getTurn().getColor())) return "Essa peça pertence ao adversário.";
-            selectedRow=row; selectedColumn=column; return "Peça selecionada.";
+            if (clicked==null) return "Selecione uma casa que contenha uma peca.";
+            if (!clicked.getPlayer().getColor().equalsIgnoreCase(xiangqi.getTurn().getColor())) return "Essa peca pertence ao adversario.";
+            selectedRow=row; selectedColumn=column; return "Peca selecionada.";
         }
-      if (row==selectedRow&&column==selectedColumn) { clearSelection(); return "Seleção cancelada."; }
+      if (row==selectedRow&&column==selectedColumn) { clearSelection(); return "Selecao cancelada."; }
       if (clicked!=null&&clicked.getPlayer().getColor().equalsIgnoreCase(xiangqi.getTurn().getColor())) {
-            selectedRow=row; selectedColumn=column; return "Peça selecionada.";
+            selectedRow=row; selectedColumn=column; return "Peca selecionada.";
         }
         String error=xiangqi.tryMove(selectedRow,selectedColumn,row,column);
       if (error==null) { clearSelection(); return "Jogada realizada."; }
@@ -169,20 +169,20 @@ public final class SwingGameSession {
      * Interpreta a acao clicada conforme a fase atual da Trilha.
      */
     private String clickTrilha(int row,int column) {
-        if (trilha.isOver()) return "A partida já terminou.";
-        if (!isPlayable(row,column)) return "Essa casa não é um ponto válido da Trilha.";
+        if (trilha.isOver()) return "A partida ja terminou.";
+        if (!isPlayable(row,column)) return "Essa casa nao e um ponto valido da Trilha.";
         if (trilha.isCapturePending()) return trilha.capture(row,column);
         if (trilha.isPlacing()) return trilha.place(row,column);
 
         Piece clicked=board.getPiece(row,column);
         Player active=trilha.activePlayer();
       if (selectedRow<0) {
-            if (clicked==null||clicked.getPlayer().getPlayerCode()!=active.getPlayerCode()) return "Selecione uma peça sua.";
-            selectedRow=row; selectedColumn=column; return "Peça selecionada.";
+            if (clicked==null||clicked.getPlayer().getPlayerCode()!=active.getPlayerCode()) return "Selecione uma peca sua.";
+            selectedRow=row; selectedColumn=column; return "Peca selecionada.";
         }
       if (clicked!=null&&clicked.getPlayer().getPlayerCode()==active.getPlayerCode()) {
-          if (row==selectedRow&&column==selectedColumn) { clearSelection(); return "Seleção cancelada."; }
-            selectedRow=row; selectedColumn=column; return "Peça selecionada.";
+          if (row==selectedRow&&column==selectedColumn) { clearSelection(); return "Selecao cancelada."; }
+            selectedRow=row; selectedColumn=column; return "Peca selecionada.";
         }
         String error=trilha.move(selectedRow,selectedColumn,row,column);
       if (error.isEmpty()) { clearSelection(); return "Jogada realizada."; }
@@ -190,18 +190,22 @@ public final class SwingGameSession {
     }
 
     /**
-     * Calcula mensagens de término especificas do Xiangqi.
+     * Calcula mensagens de termino especificas do Xiangqi.
      */
     private String xiangqiStatus() {
-        if (config.turn.timeLimitSeconds>0&&xiangqi.getTime()<=0) return "VITÓRIA: adversário por tempo.";
+        if (config.turn.timeLimitSeconds>0&&xiangqi.getTime()<=0) return "VITORIA: adversario por tempo.";
         if ("ONLY_DEFENSIVE_PIECES_REMAIN".equals(config.rules.drawCondition.type)&&board.hasOnlyDefensivePiecesRemaining())
-            return "EMPATE: restam apenas peças defensivas.";
+            return "EMPATE: restam apenas pecas defensivas.";
         if ("CHECKMATE_OR_NO_LEGAL_MOVE".equals(config.rules.winCondition.type)
                 &&!board.hasAnyLegalMove(xiangqi.getTurn().getColor())) {
             String loser=xiangqi.getTurn().getPlayerName();
             String winner=xiangqi.getTurn().getPlayerCode()==players[0].getPlayerCode()
                     ?players[1].getPlayerName():players[0].getPlayerName();
-            return "VITÓRIA: "+winner+"; "+loser+" sem jogadas legais.";
+            if (RuleSet.isPlayerInCheck(xiangqi.getTurn().getColor(), board))
+                return "XEQUE-MATE: " + loser + " esta em xeque e nao possui movimentos legais. "
+                        + winner + " venceu a partida.";
+            return "AFOGAMENTO: " + loser + " nao esta em xeque, mas nao possui movimentos legais. "
+                    + winner + " venceu a partida.";
         }
         return null;
     }

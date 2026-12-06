@@ -6,30 +6,31 @@ import java.nio.file.*;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import exception.InvalidConfigurationException;
 
 /**
- * Carrega JSON em UTF-8, converte os dados e valida a configuração.
+ * Carrega JSON em UTF-8, converte os dados e valida a configuracao.
  */
 public class GameLoader {
     /** Conversor JSON reutilizado pelo carregador. */
     private final Gson gson = new GsonBuilder().create();
     /**
-     * Le, desserializa e valida o arquivo de configuração indicado.
+     * Le, desserializa e valida o arquivo de configuracao indicado.
      *
      * @param path caminho do arquivo JSON
-     * @return configuração validada pronta para criar uma partida
-     * @throws IOException quando não for possivel acessar o arquivo
-     * @throws IllegalArgumentException quando o JSON ou seus dados forem invalidos
+     * @return configuracao validada pronta para criar uma partida
+     * @throws IOException quando nao for possivel acessar o arquivo
+     * @throws InvalidConfigurationException quando o JSON ou seus dados forem invalidos
      */
     public GameConfig load(String path) throws IOException {
-        if (path == null || path.trim().isEmpty()) throw new IllegalArgumentException("Caminho do JSON é obrigatório");
+        if (path == null || path.trim().isEmpty()) throw new InvalidConfigurationException("Caminho do JSON e obrigatorio");
       try (Reader reader = Files.newBufferedReader(Paths.get(path), StandardCharsets.UTF_8)) {
             GameConfig config = gson.fromJson(reader, GameConfig.class);
             if (config == null) throw GameConfig.invalid("arquivo vazio ou sem objeto JSON");
             config.validar();
             return config;
         } catch (JsonParseException e) {
-            throw new IllegalArgumentException("JSON de configuração malformado em '" + path + "': " + e.getMessage(), e);
+            throw new InvalidConfigurationException("JSON de configuracao malformado em '" + path + "': " + e.getMessage(), e);
         }
     }
 }

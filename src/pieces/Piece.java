@@ -6,7 +6,7 @@ import table.RuleSet;
 import rules.MovementRuleRegistry;
 
 /**
- * Representacao base de uma peça, seu dono, posição, símbolo e movimento.
+ * Representacao base de uma peca, seu dono, posicao, simbolo e movimento.
  */
 public class Piece {
     protected String pieceName;
@@ -15,7 +15,7 @@ public class Piece {
     protected int coordinateX;
     protected int coordinateY;
     /**
-     * Identificador ou opção declarada no JSON.
+     * Identificador ou opcao declarada no JSON.
      */
     protected String movementRule;
     /**
@@ -32,14 +32,14 @@ public class Piece {
     public static final String ANSI_BLACK_SIDE = "\u001B[97m";
 
     /**
-     * Cria a peça base com dono, posição, símbolo e regras associadas.
+     * Cria a peca base com dono, posicao, simbolo e regras associadas.
      */
     public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY) {
         this(pieceName, rules, playerPiece, coordinateX, coordinateY, null);
     }
 
     /**
-     * Cria a peça base com dono, posição, símbolo e regras associadas.
+     * Cria a peca base com dono, posicao, simbolo e regras associadas.
      */
     public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY, String movementRule) {
         this.pieceName = pieceName;
@@ -61,7 +61,7 @@ public class Piece {
     }
 
     /**
-     * Marca a peça como capturada.
+     * Marca a peca como capturada.
      */
     public void capturedPiece() {
         this.coordinateX = -1;
@@ -69,39 +69,39 @@ public class Piece {
     }
 
     /**
-     * Atualiza a posição da peça durante uma operação do tabuleiro.
+     * Atualiza a posicao da peca durante uma operacao do tabuleiro.
      */
     public void setCoordinates(int x, int y) {
         this.coordinateX = x;
         this.coordinateY = y;
     }
     /**
-     * Retorna a linha atual da peça.
+     * Retorna a linha atual da peca.
      */
     public int getCoordinateX() { return this.coordinateX; }
 
     /**
-     * Retorna a coluna atual da peça.
+     * Retorna a coluna atual da peca.
      */
     public int getCoordinateY() { return this.coordinateY; }
 
     /**
-     * Retorna o participante dono da peça.
+     * Retorna o participante dono da peca.
      */
     public Player getPlayer() { return this.playerPiece; }
 
     /**
-     * Retorna o símbolo sem codigos de cor do terminal.
+     * Retorna o simbolo sem codigos de cor do terminal.
      */
     public String getPlainSymbol() { return this.pieceName; }
 
     /**
-     * Retorna as regras associadas a peça.
+     * Retorna as regras associadas a peca.
      */
     public RuleSet getRestriction() { return this.restriction; }
     
     /**
-     * Retorna o símbolo colorido para exibição no terminal.
+     * Retorna o simbolo colorido para exibicao no terminal.
      */
     public String getSymbol() { 
         if (this.playerPiece == null) return this.pieceName;

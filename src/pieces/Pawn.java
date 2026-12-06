@@ -3,11 +3,11 @@ import table.Player;
 import table.RuleSet;
 
 /**
- * Tipo concreto que representa o peao; sua movimentacao vem da estratégia configurada.
+ * Tipo concreto que representa o peao; sua movimentacao vem da estrategia configurada.
  */
 public class Pawn extends Piece {
     /**
-     * Cria um peao com símbolo, dono, posição e estratégia configurada.
+     * Cria um peao com simbolo, dono, posicao e estrategia configurada.
      */
     public Pawn(String symbol, RuleSet rules, Player owner, int row, int column, String movementRule) {
         super(symbol, rules, owner, row, column, movementRule);

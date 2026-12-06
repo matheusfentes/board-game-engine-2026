@@ -36,8 +36,10 @@ Para que acentos e símbolos do Xiangqi sejam exibidos corretamente no PowerShel
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new()
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 chcp 65001
-java -cp "out;lib\gson-2.11.0.jar" Main games/xiangqi.json
+java -cp "out;lib\gson-2.11.0.jar" Main
 ```
+
+Sem argumentos, o terminal lista todos os JSONs da pasta `games/`, aceita a escolha pelo número e retorna ao menu quando a partida termina. Para iniciar diretamente uma configuração, informe seu caminho, por exemplo `Main games/xiangqi.json`.
 
 Outras configurações incluídas:
 
@@ -56,7 +58,9 @@ O Xiangqi usa sequências ANSI para colorir as peças; use um terminal compatív
 java -cp "out;lib\gson-2.11.0.jar" ui.SwingBoardApp
 ```
 
-Use **Abrir JSON** para selecionar uma configuração. A mesma tela atende Xiangqi, Trilha e jogos `LineGame`. Cada casa mostra seu símbolo e coordenada; o status mostra a fase, o jogador atual ou o resultado. Para Xiangqi, selecione uma peça e depois o destino. Na Trilha, clique para colocar, mover ou capturar conforme a fase. Nos jogos de alinhamento, clique na casa; em jogos de queda, qualquer casa da coluna seleciona essa coluna. **Nova partida** reinicia o JSON aberto.
+A tela inicial apresenta um botão para cada JSON encontrado em `games/`. A escolha passa pelo carregamento e pela validação antes de criar a partida. **Menu de jogos** retorna à lista, **Abrir arquivo** seleciona um JSON externo e **Nova partida** reinicia a configuração atual. A janela abre centralizada e dimensionada para a tela.
+
+A mesma interface atende Xiangqi, Trilha e jogos `LineGame`. Cada casa mostra seu símbolo e coordenada; o status mostra a fase, o jogador atual ou o resultado. Para Xiangqi, selecione uma peça e depois o destino. Na Trilha, clique para colocar, mover ou capturar conforme a fase. Nos jogos de alinhamento, clique na casa; em jogos de queda, qualquer casa da coluna seleciona essa coluna.
 
 Também é possível iniciar a tela por `Main`:
 
@@ -74,7 +78,10 @@ Main
        -> TrilhaGame -> TrilhaSession -> Board / RuleSet
        -> LineGame -> Session (estado isolado e jogadas validadas)
 
-SwingBoardApp -> SwingGameSession -> controladores das partidas
+SwingBoardApp
+  -> GameMenuPanel (catalogo e selecao de JSON)
+  -> GameHeaderPanel / GameFooterPanel (acoes, turno e mensagens)
+  -> BoardView -> SwingGameSession -> controladores das partidas
 ```
 
 | Pacote | Responsabilidade |
@@ -86,6 +93,7 @@ SwingBoardApp -> SwingGameSession -> controladores das partidas
 | `pieces` | Peças Xiangqi e registro de fábricas por tipo. |
 | `rules` | Estratégias polimórficas de movimento selecionáveis pelo JSON. |
 | `controller` | Estado da partida e validação independente da interface. |
+| `exception` | Exceções de configuração inválida e posição inválida. |
 | `ui` | Componentes Swing; apresenta estado e encaminha ações ao controlador. |
 
 ### Fluxo de uma partida
@@ -100,7 +108,7 @@ SwingBoardApp -> SwingGameSession -> controladores das partidas
 
 `Engine.register` associa um identificador a uma fábrica de jogo. `MovementRuleRegistry` associa `pieces[].movementRule` a uma estratégia; `PieceFactoryRegistry` associa `pieces[].name` ao tipo Java da peça. Assim, parâmetros e combinações já implementados podem ser alterados no JSON. Regras novas exigem uma implementação Java e seu registro; um JSON não cria sozinho um algoritmo que ainda não existe.
 
-`LineGame` permite variar dimensões, colocação e quantidade de peças consecutivas (`winCondition.quantity`) sem criar uma classe para cada variante. Os exemplos Jogo da Velha, Connect Four e Mini Connect usam esse mesmo controlador.
+`LineGame` permite variar dimensões, colocação e quantidade de peças consecutivas (`winCondition.quantity`) sem criar uma classe para cada variante. Os exemplos Jogo da Velha, Connect Four, Mini Connect e Line Connect 4x6 usam esse mesmo controlador.
 
 Consulte [docs/opcoes-json.md](docs/opcoes-json.md) para a lista de campos, valores válidos e restrições por modo. Os Javadocs nos fontes explicam as responsabilidades de cada classe e método.
 
