@@ -18,36 +18,32 @@ public final class TrilhaSession extends AbstractGameSession {
      * Cria uma sessao da Trilha com os participantes e o primeiro turno configurados.
      */
     public TrilhaSession(GameConfig config, Player[] players) {
-        super(config, createBoard(config, players), players);
-        this.phase = new TrilhaPhase(participantCount(), config.pieces.get(0).quantity);
+         super(config, createEmptyBoard(config, players), players);
+        this.phase = new TrilhaPhase(getParticipantCount(), config.pieces.get(0).quantity);
         this.rules = new TrilhaRules(config);
         this.outcome = new TrilhaOutcome(config, board, rules);
-    }
-
-    private static Board createBoard(GameConfig config, Player[] players) {
-        return new Board(players[0], players[1], config.board.rows, config.board.columns);
     }
 
     /**
      * Retorna o tabuleiro associado a sessao.
      */
-    public Board board() { return board; }
+    public Board getBoard() { return board; }
     /**
      * Retorna o participante que possui o turno atual.
      */
-    public Player activePlayer() { return activeParticipant(); }
+    public Player getActivePlayer() { return getActiveParticipant(); }
     /**
      * Retorna o adversario do participante ativo.
      */
-    public Player opponent() { return otherParticipant(); }
+    public Player getOpponent() { return getOtherParticipant(); }
     /**
      * Informa se o participante ativo ainda esta colocando pecas.
      */
-    public boolean isPlacing() { return phase.isPlacing(activeParticipantIndex()); }
+    public boolean isPlacing() { return phase.isPlacing(getActiveParticipantIndex()); }
     /**
      * Retorna quantas pecas faltam ao participante ativo nesta fase.
      */
-    public int piecesRemainingToPlace() { return phase.piecesRemaining(activeParticipantIndex()); }
+    public int getPiecesRemainingToPlace() { return phase.piecesRemaining(getActiveParticipantIndex()); }
     /**
      * Informa se uma trilha formada aguarda captura adversaria.
      */
@@ -60,18 +56,18 @@ public final class TrilhaSession extends AbstractGameSession {
 
     public boolean isLegalDestination(int originRow, int originColumn, int destinationRow, int destinationColumn) {
         return !isPlacing() && !phase.isCapturePending()
-                && rules.isLegalMove(board, activePlayer(), originRow, originColumn, destinationRow, destinationColumn);
+                && rules.isLegalMove(board, getActivePlayer(), originRow, originColumn, destinationRow, destinationColumn);
     }
 
     /**
      * Retorna uma mensagem sobre a fase ou o resultado atual da partida.
      */
-    public String status() {
+    public String getStatus() {
         String terminal=terminalStatus();
         if (terminal!=null) return terminal;
         if (phase.isCapturePending()) return "Trilha formada: selecione uma peca adversaria para capturar.";
-        if (isPlacing()) return "Colocacao — turno de "+activePlayer().getPlayerName()+". Escolha uma casa vazia.";
-        return "Movimento — turno de "+activePlayer().getPlayerName()+". Selecione uma peca.";
+        if (isPlacing()) return "Colocacao — turno de "+getActivePlayer().getPlayerName()+". Escolha uma casa vazia.";
+        return "Movimento — turno de "+getActivePlayer().getPlayerName()+". Selecione uma peca.";
     }
 
     /**
@@ -84,10 +80,10 @@ public final class TrilhaSession extends AbstractGameSession {
     public String place(int row,int column) {
         if (isOver()) return "A partida ja terminou.";
         if (!isPlacing()) return "A fase de colocacao ja terminou.";
-        Player active=activePlayer(), opponent=opponent();
+        Player active=getActivePlayer(), opponent=getOpponent();
         if (!rules.canPlace(board,row,column)) return "Ponto invalido ou ocupado. Tente novamente.";
         board.placePiece(row, column, new Piece(active.getColor(), active, row, column));
-        phase.recordPlacement(activeParticipantIndex());
+        phase.recordPlacement(getActiveParticipantIndex());
         afterAction(row,column,active,opponent);
         return "";
     }
@@ -106,12 +102,12 @@ public final class TrilhaSession extends AbstractGameSession {
         if (phase.isCapturePending()) return "Resolva a captura pendente antes de mover.";
         if (isPlacing()) return "Coloque todas as pecas antes de iniciar os movimentos.";
         Piece source=board.getPiece(originRow,originColumn);
-        if (source==null||source.getPlayer().getPlayerCode()!=activePlayer().getPlayerCode())
+        if (source==null||source.getPlayer().getPlayerCode()!=getActivePlayer().getPlayerCode())
             return "Selecione uma peca sua.";
-        if (!rules.isLegalMove(board, activePlayer(), originRow, originColumn, destinationRow, destinationColumn))
+        if (!rules.isLegalMove(board, getActivePlayer(), originRow, originColumn, destinationRow, destinationColumn))
             return "Movimento invalido. Escolha um ponto vazio adjacente ou use o voo quando permitido.";
         board.movePiece(originRow,originColumn,destinationRow,destinationColumn);
-        afterAction(destinationRow,destinationColumn,activePlayer(),opponent());
+        afterAction(destinationRow,destinationColumn,getActivePlayer(),getOpponent());
         return "";
     }
 
@@ -125,7 +121,7 @@ public final class TrilhaSession extends AbstractGameSession {
     public String capture(int row,int column) {
         if (!phase.isCapturePending()) return "Nao ha captura pendente.";
         Piece target=board.getPiece(row,column);
-        if (!rules.canCapture(board,target,activePlayer().getColor()))
+        if (!rules.canCapture(board,target,getActivePlayer().getColor()))
             return "Escolha uma peca adversaria que possa ser capturada.";
         board.removePiece(row,column);
         phase.completeCapture();
@@ -150,7 +146,7 @@ public final class TrilhaSession extends AbstractGameSession {
      * Atualiza turnos sem captura e alterna o jogador.
      */
     private void finishTurn(boolean captured) {
-        outcome.recordTurn(captured, participantAt(0), participantAt(1));
+        outcome.recordTurn(captured, getParticipantAt(0), getParticipantAt(1));
         advanceParticipant();
     }
 
@@ -158,6 +154,6 @@ public final class TrilhaSession extends AbstractGameSession {
      * Calcula se a partida terminou e retorna o resultado, se houver.
      */
     private String terminalStatus() {
-        return outcome.status(activePlayer(), opponent(), phase.isCapturePending(), isPlacing());
+        return outcome.status(getActivePlayer(), getOpponent(), phase.isCapturePending(), isPlacing());
     }
 }

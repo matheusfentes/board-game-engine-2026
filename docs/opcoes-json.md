@@ -145,7 +145,7 @@ Neste exemplo:
 | `players.count`, `players.symbols` | Exatamente dois simbolos distintos e nao vazios. Trilha exige `X` e `O`; Xiangqi exige `Red` e `Black`. |
 | `turn.firstPlayer` | Precisa corresponder a um simbolo de `players.symbols`. |
 | `turn.order` | Somente `ALTERNATING`. |
-| `turn.timeLimitSeconds` | Inteiro nao negativo. Trilha e LineGame usam 0; Xiangqi aceita limite positivo. |
+| `turn.timeLimitSeconds` | Inteiro nao negativo. `0` desativa o relogio; valores positivos limitam o tempo acumulado de cada jogador em Xiangqi e em jogos genericos do `LineGame`. Trilha exige `0`. |
 | `pieces` | Obrigatorio para Trilha e Xiangqi; opcional em `LineGame` (pode definir `symbol` e `movementRule` por peca). |
 | `initialPosition` | Xiangqi exige uma posicao completa; `LineGame` exige quando `placement` for `FIXED`; Trilha comeca sem pecas posicionadas. |
 | `rules` | Os valores aceitos dependem do modo. Identificadores precisam corresponder exatamente aos nomes abaixo. |

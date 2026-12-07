@@ -3,7 +3,7 @@ package ui;
 import config.GameConfig;
 import config.GameCatalog;
 import config.GameLoader;
-import controller.SwingGameSession;
+import controller.SwingGameSessionAdapter;
 
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -25,12 +25,13 @@ public final class SwingBoardApp {
     private final java.awt.CardLayout screenLayout = new java.awt.CardLayout();
     private final java.awt.Container screens = new javax.swing.JPanel(screenLayout);
     private final javax.swing.JPanel gameView = new javax.swing.JPanel(new BorderLayout());
+    private final javax.swing.Timer clockTimer = new javax.swing.Timer(250, event -> updateClock());
     private final GameCatalog catalog = new GameCatalog(GameCatalog.findDefaultDirectory());
     private GameHeaderPanel header;
     private GameFooterPanel footer;
     private GameMenuPanel menu;
     private BoardView board;
-    private SwingGameSession session;
+    private SwingGameSessionAdapter session;
     private Path loadedPath;
 
     private SwingBoardApp(Path initialConfig) {
@@ -66,6 +67,7 @@ public final class SwingBoardApp {
     }
 
     private void showGameMenu() {
+        clockTimer.stop();
         menu.refresh();
         header.showMenu();
         screenLayout.show(screens, "menu");
@@ -78,7 +80,7 @@ public final class SwingBoardApp {
         chooser.setFileFilter(new FileNameExtensionFilter("Configuracao de jogo (*.json)", "json"));
         chooser.setBackground(new Color(245, 247, 250));
         chooser.setForeground(new Color(17, 24, 39));
-        SwingUiStyles.styleChooserButtons(chooser);
+        SwingButtonStyles.styleChooserButtons(chooser);
         Path startDirectory = loadedPath == null
                 ? catalog.directory() : loadedPath.toAbsolutePath().getParent();
         if (startDirectory != null) chooser.setCurrentDirectory(startDirectory.toFile());
@@ -93,7 +95,9 @@ public final class SwingBoardApp {
     private void loadConfig(Path path) {
         try {
             GameConfig config = new GameLoader().load(path.toString());
-            session = new SwingGameSession(config);
+            SwingGameSessionAdapter nextSession = new SwingGameSessionAdapter(config);
+            clockTimer.stop();
+            session = nextSession;
             loadedPath = path.toAbsolutePath().normalize();
             header.showGame(config.game, path.getFileName().toString());
             footer.setCoordinates(session.isDropGame()
@@ -103,8 +107,14 @@ public final class SwingBoardApp {
             frame.setTitle("Board Game Engine — " + path.getFileName());
             frame.validate();
             board.showGame(session, this::play);
-            header.setStatus(session.status());
+            header.setStatus(session.getStatus());
             footer.showMessage("Jogo carregado.", false);
+            if (session.getTimeRemainingSeconds() >= 0 && !session.isOver()) {
+                updateClock();
+                clockTimer.start();
+            } else {
+                header.setClock(null, false);
+            }
         } catch (Exception error) {
             String errorText = "Erro ao carregar o jogo: " + error.getMessage();
             footer.showMessage(errorText, true);
@@ -117,7 +127,37 @@ public final class SwingBoardApp {
         String result = session.click(row, column);
         footer.showMessage(result, isError(result));
         board.refresh();
-        header.setStatus(session.status());
+        header.setStatus(session.getStatus());
+        if (session.getTimeRemainingSeconds() >= 0) updateClock();
+    }
+
+    private void updateClock() {
+        if (session == null) return;
+        if (session.isOver()) {
+            clockTimer.stop();
+            String status = session.getStatus();
+            header.setStatus(status);
+            header.setClock(null, false);
+            footer.showMessage(status, false);
+            board.refresh();
+            return;
+        }
+
+        int remaining = session.getTimeRemainingSeconds();
+        if (remaining < 0) {
+            header.setClock(null, false);
+            return;
+        }
+        header.setClock("Tempo de " + session.getCurrentPlayer() + ": " + formatTime(remaining), remaining <= 10);
+    }
+
+    private static String formatTime(int seconds) {
+        int hours = seconds / 3600;
+        int minutes = seconds / 60 % 60;
+        int remainingSeconds = seconds % 60;
+        if (hours > 0)
+            return String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, remainingSeconds);
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, remainingSeconds);
     }
 
     private static boolean isError(String message) {

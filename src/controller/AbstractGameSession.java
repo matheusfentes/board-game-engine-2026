@@ -31,33 +31,37 @@ public abstract class AbstractGameSession {
             throw new IllegalArgumentException("O primeiro jogador configurado nao pertence a sessao.");
     }
 
-    public final int rows() { return board.getBoardSizeLine(); }
-    public final int columns() { return board.getBoardSizeCol(); }
+    protected static Board createEmptyBoard(GameConfig config, Player[] participants) {
+        return new Board(participants[0], participants[1], config.board.rows, config.board.columns);
+    }
 
-    protected final Player activeParticipant() {
+    public final int getRows() { return board.getBoardSizeLine(); }
+    public final int getColumns() { return board.getBoardSizeCol(); }
+
+    protected final Player getActiveParticipant() {
         return participants[activeParticipantIndex];
     }
 
-    protected final Player otherParticipant() {
+    protected final Player getOtherParticipant() {
         return participants[(activeParticipantIndex + 1) % participants.length];
     }
 
-    protected final Player participantAt(int index) {
+    protected final Player getParticipantAt(int index) {
         return participants[index];
     }
 
-    protected final Player participantForColor(String color) {
+    protected final Player getParticipantForColor(String color) {
         for (Player participant : participants) {
             if (participant.getColor().equalsIgnoreCase(color)) return participant;
         }
         throw new IllegalArgumentException("Nenhum participante corresponde a cor: " + color);
     }
 
-    protected final int activeParticipantIndex() {
+    protected final int getActiveParticipantIndex() {
         return activeParticipantIndex;
     }
 
-    protected final int participantCount() {
+    protected final int getParticipantCount() {
         return participants.length;
     }
 

@@ -50,7 +50,7 @@ final class GameMenuPanel extends JPanel {
         scroll.getViewport().setBackground(BACKGROUND);
         add(scroll, BorderLayout.CENTER);
 
-        JButton browse = SwingUiStyles.button("Abrir outro arquivo JSON...");
+        JButton browse = SwingButtonStyles.button("Abrir outro arquivo JSON...");
         browse.addActionListener(event -> onBrowse.run());
         JPanel bottom = new JPanel();
         bottom.setOpaque(false);
@@ -67,7 +67,7 @@ final class GameMenuPanel extends JPanel {
                 addMessage("Nenhum arquivo .json foi encontrado em " + catalog.directory());
             }
             for (Path path : files) {
-                JButton choice = SwingUiStyles.button(path.getFileName().toString());
+                JButton choice = SwingButtonStyles.button(path.getFileName().toString());
                 choice.setHorizontalAlignment(SwingConstants.CENTER);
                 choice.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
                 choice.addActionListener(event -> onSelect.accept(path));

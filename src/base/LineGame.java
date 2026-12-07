@@ -2,9 +2,9 @@ package base;
 
 import config.GameConfig;
 import java.util.Scanner;
-import table.BoardPrinter;
 import table.Coordinates;
 import controller.LineGameSession;
+import ui.BoardPrinter;
 
 /**
  * Adaptador de terminal para jogos genericos em grade configurados por JSON.
@@ -22,11 +22,15 @@ public final class LineGame implements Game {
 
     @Override
     public void start(Scanner scanner) {
+        System.out.println("Bem-vindo ao " + config.game + "!");
         LineGameSession session = newSession();
         while (!session.isOver()) {
-            BoardPrinter.printCoordinateGrid(session.rows(), session.columns(), session::cell);
-            System.out.println("Turno: " + session.currentPlayer());
-            if (session.requiresOriginSelection()) {
+            BoardPrinter.printCoordinateGrid(session.getRows(), session.getColumns(), session::getCell);
+            System.out.println("Turno: " + session.getCurrentPlayer());
+            int timeRemaining = session.getTimeRemainingSeconds();
+            if (timeRemaining >= 0)
+                System.out.println("Tempo restante: " + timeRemaining + " segundos.");
+            if (session.isOriginSelectionRequired()) {
                 System.out.print("Origem e destino (ex.: A1 B2): ");
                 String[] parts = scanner.nextLine().trim().split("\\s+");
                 if (parts.length != 2) {
@@ -59,7 +63,7 @@ public final class LineGame implements Game {
                 if (!message.isEmpty()) System.out.println(message);
             }
         }
-        BoardPrinter.printCoordinateGrid(session.rows(), session.columns(), session::cell);
-        System.out.println(session.status());
+        BoardPrinter.printCoordinateGrid(session.getRows(), session.getColumns(), session::getCell);
+        System.out.println(session.getStatus());
     }
 }

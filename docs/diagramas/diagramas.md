@@ -10,6 +10,7 @@ classDiagram
     class GameCatalog
     class GameLoader
     class GameConfig
+    class GameConfigValidator
     class Engine
 
     class Game {
@@ -20,7 +21,13 @@ classDiagram
     class LineGameSession {
         +play(row, column)
         +move(fromRow, fromColumn, toRow, toColumn)
-        +status()
+        +getStatus()
+        +getTimeRemainingSeconds()
+    }
+    class TurnClock {
+        +remainingSeconds(playerIndex)
+        +isExpired(playerIndex)
+        +finishTurn(playerIndex)
     }
     class LineGameMoveService {
         +isLegalDestination(fromRow, fromColumn, toRow, toColumn)
@@ -32,9 +39,9 @@ classDiagram
         <<abstract>>
         #config
         #board
-        +rows()
-        +columns()
-        #activeParticipant()
+        +getRows()
+        +getColumns()
+        #getActiveParticipant()
         #advanceParticipant()
     }
     class TrilhaGame
@@ -42,20 +49,22 @@ classDiagram
         +place(row, column)
         +move(fromRow, fromColumn, toRow, toColumn)
         +capture(row, column)
-        +status()
+        +getStatus()
     }
     class TrilhaPhase
     class TrilhaOutcome
     class XiangqiGame
-    class XiangqiManagement {
+    class XiangqiSession {
         +tryMove(fromRow, fromColumn, toRow, toColumn)
         +isGameOver()
+        +getTime()
     }
     class XiangqiBoardFactory
     class XiangqiRules
     class TrilhaRules
     class BoardGeometry
     class BoardPrinter
+    note for BoardPrinter "Pacote ui"
 
     class Board
     class Piece
@@ -91,7 +100,9 @@ classDiagram
     class DrawConditionRegistry
 
     class SwingBoardApp
-    class SwingGameSession
+    class SwingGameSessionAdapter {
+        +getTimeRemainingSeconds()
+    }
     class BoardView
 
     Game <|.. LineGame
@@ -102,16 +113,20 @@ classDiagram
     Main ..> GameLoader : carrega JSON
     Main ..> Engine : inicia partida
     Main ..> SwingBoardApp : abre GUI
-    GameLoader ..> GameConfig : desserializa e valida
+    GameLoader ..> GameConfig : desserializa
+    GameConfig ..> GameConfigValidator : delega validacao
+    GameConfigValidator ..> GameConfig : valida campos e regras
     Engine ..> GameConfig : seleciona implementação
     Engine ..> Game : cria pela fábrica registrada
 
     LineGame ..> LineGameSession : cria sessões
     AbstractGameSession <|-- LineGameSession
     AbstractGameSession <|-- TrilhaSession
-    AbstractGameSession <|-- XiangqiManagement
+    AbstractGameSession <|-- XiangqiSession
     AbstractGameSession *-- Board : estado compartilhado
     LineGameSession *-- LineGameMoveService : delega jogadas
+    LineGameSession *-- TurnClock : relogio por jogador
+    XiangqiSession *-- TurnClock : relogio por jogador
     LineGameMoveService *-- LineGamePieceRules : regras das peças
     LineGameMoveService *-- LineGameRoyalSafety : proteção do Rei
     LineGameMoveService ..> Board : consulta e altera
@@ -119,7 +134,7 @@ classDiagram
     TrilhaSession *-- TrilhaPhase : fase e captura pendente
     TrilhaSession *-- TrilhaOutcome : vitória e empate
     TrilhaRules ..> Board : valida estado
-    XiangqiGame ..> XiangqiManagement : controla turnos
+    XiangqiGame ..> XiangqiSession : controla turnos
     XiangqiGame ..> XiangqiBoardFactory : cria posição inicial
     XiangqiRules ..> Board : valida estado
     XiangqiBoardFactory ..> Board : popula peças
@@ -139,7 +154,7 @@ classDiagram
     LineGamePieceRules ..> Board : consulta estado
     LineGameRoyalSafety ..> Board : simula jogadas
     TrilhaSession ..> TrilhaRules : valida regras
-    XiangqiManagement ..> XiangqiRules : valida regras
+    XiangqiSession ..> XiangqiRules : valida regras
     TrilhaGame ..> BoardPrinter : apresenta o tabuleiro
     BoardGeometry ..> Board : consulta casas
 
@@ -147,20 +162,20 @@ classDiagram
     CaptureRuleRegistry ..> CaptureRule : seleciona estratégia
     WinConditionRegistry ..> WinCondition : seleciona condição
     DrawConditionRegistry ..> DrawCondition : seleciona condição
-    GameConfig ..> MovementRuleRegistry : valida identificadores
-    GameConfig ..> CaptureRuleRegistry : valida identificadores
-    GameConfig ..> WinConditionRegistry : valida identificadores
-    GameConfig ..> DrawConditionRegistry : valida identificadores
+    GameConfigValidator ..> MovementRuleRegistry : valida identificadores
+    GameConfigValidator ..> CaptureRuleRegistry : valida identificadores
+    GameConfigValidator ..> WinConditionRegistry : valida identificadores
+    GameConfigValidator ..> DrawConditionRegistry : valida identificadores
 
-    SwingBoardApp --> SwingGameSession : recebe ações e estado
+    SwingBoardApp --> SwingGameSessionAdapter : recebe ações e estado
     SwingBoardApp *-- BoardView : apresenta tabuleiro
-    BoardView --> SwingGameSession : consulta casas e jogadas
-    SwingGameSession ..> LineGameSession
-    SwingGameSession ..> TrilhaSession
-    SwingGameSession ..> XiangqiManagement
+    BoardView --> SwingGameSessionAdapter : consulta casas e jogadas
+    SwingGameSessionAdapter ..> LineGameSession
+    SwingGameSessionAdapter ..> TrilhaSession
+    SwingGameSessionAdapter ..> XiangqiSession
 ```
 
-`table.Board` cuida apenas do estado e das mutações básicas. `TrilhaRules` e `XiangqiRules` validam regras próprias de cada jogo; `BoardGeometry` reúne consultas geométricas compartilhadas. `controller.AbstractGameSession` centraliza tabuleiro, participantes e turno. `LineGameSession` coordena a partida; `LineGameMoveService` executa jogadas e delega perfis de peças e segurança do Rei. `TrilhaSession` delega o estado das fases a `TrilhaPhase` e o resultado a `TrilhaOutcome`. Os registries guardam implementações das interfaces de regra; o JSON seleciona seus identificadores, mas não implementa algoritmos novos.
+`table.Board` cuida apenas do estado e das mutações básicas. `GameConfig` mantém os dados desserializados e delega as validações cruzadas a `GameConfigValidator`, que confere os identificadores nos registries. `TrilhaRules` e `XiangqiRules` validam regras próprias de cada jogo; `BoardGeometry` reúne consultas geométricas compartilhadas. `controller.AbstractGameSession` centraliza tabuleiro, participantes e turno. `TurnClock` acumula o tempo restante de cada jogador e é usado pelo `XiangqiSession` e pelos jogos genéricos em grade. `LineGameSession` coordena a partida; `LineGameMoveService` executa jogadas e delega perfis de peças e segurança do Rei. `TrilhaSession` delega o estado das fases a `TrilhaPhase` e o resultado a `TrilhaOutcome`. `SwingGameSessionAdapter` traduz interações da GUI para os controladores. Os registries guardam implementações das interfaces de regra; o JSON seleciona seus identificadores, mas não implementa algoritmos novos.
 
 ## Como visualizar no VS Code
 

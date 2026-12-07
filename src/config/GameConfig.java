@@ -2,15 +2,10 @@ package config;
 
 import java.util.*;
 
-import pieces.PieceFactoryRegistry;
-import rules.capture.CaptureRuleRegistry;
-import rules.draw.DrawConditionRegistry;
-import rules.movement.MovementRuleRegistry;
-import rules.win.WinConditionRegistry;
 import exception.InvalidConfigurationException;
 
 /**
- * Modelo dos campos JSON e validador das configuracoes aceitas.
+ * Modelo dos campos JSON da configuracao de uma partida.
  */
 public class GameConfig {
     public String game;
@@ -26,206 +21,7 @@ public class GameConfig {
      * Valida os campos comuns e as regras especificas do jogo configurado.
      */
     public void validar() {
-        required(game, "game");
-        if (board == null) throw invalid("board e obrigatorio");
-        board.validar();
-        if (position == null) throw invalid("position e obrigatorio");
-        position.validar();
-        if (players == null) throw invalid("players e obrigatorio");
-        players.validar();
-
-        boolean isFixedLegacy = "Xiangqi".equalsIgnoreCase(game) || "Trilha".equalsIgnoreCase(game);
-        if (isFixedLegacy && (pieces == null || pieces.isEmpty()))
-            throw invalid("pieces deve conter ao menos uma peca para este jogo");
-
-        if (pieces != null) {
-            for (int i = 0; i < pieces.size(); i++) {
-                if (pieces.get(i) == null) throw invalid("pieces[" + i + "] nao pode ser nulo");
-                pieces.get(i).validar(i);
-            }
-        }
-
-        if (turn == null) throw invalid("turn e obrigatorio");
-        turn.validar(players);
-        if (rules == null) throw invalid("rules e obrigatorio");
-        rules.validar();
-
-        if ("Xiangqi".equalsIgnoreCase(game)) {
-            validarXiangqi();
-        } else if ("Trilha".equalsIgnoreCase(game)) {
-            validarTrilha();
-        } else {
-            validarGenericGridGame();
-        }
-    }
-
-    /**
-     * Valida dimensoes, participantes, pecas, posicoes e regras do Xiangqi.
-     */
-    private void validarXiangqi() {
-        if (board.rows != 10 || board.columns != 9) throw invalid("Xiangqi exige board.rows=10 e board.columns=9");
-        if (!"ROW_COLUMN".equals(position.type) || !Integer.valueOf(0).equals(position.indexBase))
-            throw invalid("Xiangqi exige position.type=ROW_COLUMN e position.indexBase=0");
-        if (players.count != 2 || !players.symbols.contains("Red") || !players.symbols.contains("Black"))
-            throw invalid("Xiangqi exige exatamente os jogadores Red e Black");
-
-        Set<String> pieceNames = new HashSet<>();
-        for (int i = 0; i < pieces.size(); i++) {
-            PieceConfig piece = pieces.get(i);
-            String key = piece.name.toLowerCase(Locale.ROOT);
-            if (!PieceFactoryRegistry.supports(key))
-                throw invalid("pieces[" + i + "].name nao e uma peca Xiangqi suportada: " + piece.name);
-            required(piece.symbol, "pieces[" + i + "].symbol");
-            required(piece.movementRule, "pieces[" + i + "].movementRule");
-            if (!MovementRuleRegistry.supports(piece.movementRule))
-                throw invalid("Regra de movimento '" + piece.movementRule + "' nao reconhecida para " + piece.name);
-            if (!pieceNames.add(key)) throw invalid("peca duplicada: " + piece.name);
-        }
-        if (initialPosition == null || initialPosition.isEmpty()) throw invalid("Xiangqi exige initialPosition");
-        validarInitialPosition();
-        rules.validarXiangqi();
-    }
-
-    /**
-     * Valida dimensoes, participantes, fases e regras da Trilha.
-     */
-    private void validarTrilha() {
-        if (board.rows != 7 || board.columns != 7) throw invalid("Trilha exige board.rows=7 e board.columns=7");
-        if (!"BOARD_NODE".equals(position.type)) throw invalid("Trilha exige position.type=BOARD_NODE");
-        if (players.count != 2 || !players.symbols.equals(List.of("X", "O")))
-            throw invalid("Trilha exige dois jogadores, com symbols [\"X\", \"O\"]");
-        if (pieces.size() != 1) throw invalid("Trilha exige uma definicao de peca por jogador");
-        PieceConfig piece = pieces.get(0);
-        if (!"Piece".equalsIgnoreCase(piece.name) || !piece.perPlayer)
-            throw invalid("Trilha exige Piece com perPlayer=true");
-        if (piece.quantity * players.count > 24)
-            throw invalid("pieces[0].quantity excede os 24 pontos disponiveis da Trilha");
-        if (rules.winCondition.quantity > piece.quantity)
-            throw invalid("rules.winCondition.quantity nao pode exceder pieces[0].quantity");
-        if (turn.timeLimitSeconds != 0) throw invalid("Trilha nao usa turn.timeLimitSeconds; omita ou use 0");
-        if (initialPosition != null && !initialPosition.isEmpty())
-            throw invalid("Trilha inicia sem pecas; remova initialPosition");
-        rules.validarTrilha();
-    }
-
-    /**
-     * Valida qualquer jogo em grade usando os registros polimorficos de regras.
-     */
-    private void validarGenericGridGame() {
-        if (players.count != 2) throw invalid("O jogo exige exatamente dois jogadores");
-        if (!"ROW_COLUMN".equals(position.type)) throw invalid("O jogo em grade exige position.type=ROW_COLUMN");
-        if (!Set.of("EMPTY_POSITION", "DROP", "FIXED").contains(rules.placement))
-            throw invalid("rules.placement nao suportado: " + rules.placement);
-
-        if ("FIXED".equals(rules.placement)) {
-            if (pieces == null || pieces.isEmpty())
-                throw invalid("placement FIXED exige definicao de pieces");
-            if (initialPosition == null || initialPosition.isEmpty())
-                throw invalid("placement FIXED exige initialPosition");
-            validarInitialPosition();
-        } else if (initialPosition != null && !initialPosition.isEmpty()) {
-            validarInitialPosition();
-        }
-
-        if ("CHECKMATE_OR_NO_LEGAL_MOVE".equalsIgnoreCase(rules.winCondition.type)
-                && (!"FIXED".equals(rules.placement) || initialPosition == null || initialPosition.isEmpty())) {
-            throw invalid("CHECKMATE_OR_NO_LEGAL_MOVE exige placement FIXED e initialPosition");
-        }
-
-        if (pieces != null) {
-            for (int i = 0; i < pieces.size(); i++) {
-                PieceConfig piece = pieces.get(i);
-                if (piece.movementRule != null && !MovementRuleRegistry.supports(piece.movementRule)) {
-                    throw invalid("Regra de movimento '" + piece.movementRule + "' nao suportada em pieces[" + i + "]");
-                }
-                if (piece.captureMovementRule != null && !MovementRuleRegistry.supports(piece.captureMovementRule)) {
-                    throw invalid("Regra de movimento de captura '" + piece.captureMovementRule + "' nao suportada em pieces[" + i + "]");
-                }
-                if (piece.captureRule != null) {
-                    RulesConfig.validateRuleList(piece.captureRule, "pieces[" + i + "].captureRule");
-                }
-                if (piece.promotion != null) {
-                    required(piece.promotion.symbol, "pieces[" + i + "].promotion.symbol");
-                    required(piece.promotion.movementRule, "pieces[" + i + "].promotion.movementRule");
-                    if (!MovementRuleRegistry.supports(piece.promotion.movementRule))
-                        throw invalid("Regra de movimento de promocao nao suportada: " + piece.promotion.movementRule);
-                    if (piece.promotion.captureMovementRule != null
-                            && !MovementRuleRegistry.supports(piece.promotion.captureMovementRule))
-                        throw invalid("Regra de captura da promocao nao suportada: " + piece.promotion.captureMovementRule);
-                    if (piece.promotion.captureRule != null)
-                        RulesConfig.validateRuleList(piece.promotion.captureRule, "pieces[" + i + "].promotion.captureRule");
-                }
-            }
-        }
-
-        for (String moveRule : rules.movementRule) {
-            boolean isPlacementMove = Set.of("DROP", "PLACE_ANY_EMPTY").contains(moveRule.toUpperCase(Locale.ROOT));
-            if (!isPlacementMove && !MovementRuleRegistry.supports(moveRule)) {
-                throw invalid("Regra de movimento nao suportada: " + moveRule);
-            }
-        }
-
-        for (String capRule : rules.captureRule) {
-            if (!CaptureRuleRegistry.supports(capRule)) {
-                throw invalid("Regra de captura nao suportada: " + capRule);
-            }
-        }
-
-        if (!WinConditionRegistry.supports(rules.winCondition.type)) {
-            throw invalid("Condicao de vitoria nao suportada: " + rules.winCondition.type);
-        }
-        if (Set.of("CONNECT_N", "ALIGNMENT").contains(rules.winCondition.type.toUpperCase(Locale.ROOT))) {
-            if (rules.winCondition.quantity < 2 || rules.winCondition.quantity > Math.max(board.rows, board.columns)) {
-                throw invalid("winCondition quantity invalido para o tamanho do tabuleiro");
-            }
-        }
-
-        if (rules.additionalWinCondition != null) {
-            rules.additionalWinCondition.validar("rules.additionalWinCondition");
-            if (!WinConditionRegistry.supports(rules.additionalWinCondition.type)) {
-                throw invalid("Condicao adicional de vitoria nao suportada: " + rules.additionalWinCondition.type);
-            }
-        }
-
-        if (!DrawConditionRegistry.supports(rules.drawCondition.type)) {
-            throw invalid("Condicao de empate nao suportada: " + rules.drawCondition.type);
-        }
-        if (turn.timeLimitSeconds < 0) throw invalid("turn.timeLimitSeconds nao pode ser negativo");
-    }
-
-    /**
-     * Confere posicoes iniciais unicas e quantidades de pecas esperadas.
-     */
-    private void validarInitialPosition() {
-        Set<String> squares = new HashSet<>();
-        Map<String, Integer> counts = new HashMap<>();
-        for (int i = 0; i < initialPosition.size(); i++) {
-            PlacementConfig p = initialPosition.get(i);
-            if (p == null) throw invalid("initialPosition[" + i + "] nao pode ser nulo");
-            p.validar(i, this);
-            String square = p.row + ":" + p.column;
-            if (!squares.add(square)) throw invalid("posicao inicial duplicada: " + square);
-            String key = p.player.toLowerCase(Locale.ROOT) + ":" + p.piece.toLowerCase(Locale.ROOT);
-            counts.merge(key, 1, Integer::sum);
-        }
-        if (pieces != null) {
-            for (PieceConfig p : pieces) {
-                int expected = p.quantity;
-                if (!p.perPlayer) {
-                    int total = 0;
-                    for (String player : players.symbols)
-                        total += counts.getOrDefault(player.toLowerCase(Locale.ROOT) + ":" + p.name.toLowerCase(Locale.ROOT), 0);
-                    if (total != expected)
-                        throw invalid("quantidade total de posicoes iniciais de " + p.name + " deve ser " + expected);
-                } else {
-                    for (String player : players.symbols) {
-                        int actual = counts.getOrDefault(player.toLowerCase(Locale.ROOT) + ":" + p.name.toLowerCase(Locale.ROOT), 0);
-                        if (actual != expected)
-                            throw invalid("quantidade de posicoes iniciais de " + p.name + " para " + player + " deve ser " + expected);
-                    }
-                }
-            }
-        }
+        GameConfigValidator.validar(this);
     }
 
     public static void required(String value, String field) {
@@ -373,15 +169,6 @@ public class GameConfig {
             }
         }
 
-        private static void validateRuleList(List<String> values, String field) {
-            Set<String> seen = new HashSet<>();
-            for (int i = 0; i < values.size(); i++) {
-                String rule = values.get(i);
-                required(rule, field + "[" + i + "]");
-                if (!CaptureRuleRegistry.supports(rule)) throw invalid(field + " nao suportada: " + rule);
-                if (!seen.add(rule.toUpperCase(Locale.ROOT))) throw invalid(field + " contem regra duplicada: " + rule);
-            }
-        }
     }
 
     public static class WinConditionConfig {

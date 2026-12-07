@@ -58,6 +58,21 @@ java -cp "out:lib/gson-2.11.0.jar" Main --gui
 
 ### PowerShell (Windows)
 
+Para exibir corretamente os símbolos chineses do Xiangqi no terminal, ative UTF-8
+na mesma janela do PowerShell antes de executar. No Windows PowerShell, configure
+também a codificação .NET usada para entrada e saída:
+
+```powershell
+chcp 65001 > $null
+$Utf8Encoding = [System.Text.UTF8Encoding]::new()
+[Console]::InputEncoding = $Utf8Encoding
+[Console]::OutputEncoding = $Utf8Encoding
+$OutputEncoding = $Utf8Encoding
+```
+
+O programa já lê e escreve os arquivos em UTF-8. Se os símbolos aparecerem como
+quadrados ou espaços, use uma fonte de terminal com suporte a caracteres CJK.
+
 Execute na mesma janela em que compilou, para reutilizar `$GsonJar`:
 
 ```powershell
@@ -101,7 +116,7 @@ Os arquivos JSON em `games/` são detectados pelo menu:
 | `ui` | Interface Swing e menu do terminal. |
 | `exception` | Exceções de configuração e posição inválidas. |
 
-`table.Board` mantém apenas as casas e os participantes; as regras ficam em `TrilhaRules`, `XiangqiRules` e nos registries. `base.LineGame` é o adaptador de terminal para jogos genéricos em grade. `controller.AbstractGameSession` reúne o estado compartilhado de tabuleiro, participantes e turno; `LineGameSession` coordena turnos e resultados, e `LineGameMoveService` coordena as jogadas delegando perfis de peças e segurança do Rei a serviços próprios. `TrilhaSession` coordena a partida delegando fases a `TrilhaPhase` e resultados a `TrilhaOutcome`. `XiangqiManagement` coordena turnos e relógio do Xiangqi. Os controladores são compartilhados entre terminal e GUI, enquanto a entrada e a apresentação ficam nos adaptadores.
+`table.Board` mantém apenas as casas e os participantes; as regras ficam em `TrilhaRules`, `XiangqiRules` e nos registries. `base.LineGame` é o adaptador de terminal para jogos genéricos em grade. `controller.AbstractGameSession` reúne o estado compartilhado de tabuleiro, participantes e turno; `LineGameSession` coordena turnos e resultados, e `LineGameMoveService` coordena as jogadas delegando perfis de peças e segurança do Rei a serviços próprios. `TrilhaSession` coordena a partida delegando fases a `TrilhaPhase` e resultados a `TrilhaOutcome`. `XiangqiSession` e `LineGameSession` usam `TurnClock` para aplicar o tempo configurado por jogador; a GUI atualiza o relógio enquanto a partida está aberta. `SwingGameSessionAdapter` traduz os eventos da interface para os controladores; entrada e apresentação permanecem nos adaptadores.
 
 ## Documentação e estado do projeto
 
@@ -110,3 +125,7 @@ Os arquivos JSON em `games/` são detectados pelo menu:
 - [Diagramas anteriores do Xiangqi](docs/diagramas/)
 
 O diagrama geral é uma visão resumida das classes principais; os PDFs antigos continuam focados no Xiangqi. Também não há uma suíte de testes automatizados configurada no repositório. Antes da entrega, compile o projeto e demonstre ao menos uma partida por interface e um JSON variante.
+
+## Declaração de uso de IA
+
+ Ferramentas de IA foram utilizadas como apoio durante o desenvolvimento, especialmente para revisar, investigar erros e atualizar a documentação. As sugestões foram avaliadas e adaptadas pelo autor, que permanece responsável pelas decisões e pelo conteúdo final do projeto.

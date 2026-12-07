@@ -12,13 +12,13 @@ import java.awt.Font;
 /**
  * Centraliza estilos reutilizaveis dos botoes da interface Swing.
  */
-public final class SwingUiStyles {
+public final class SwingButtonStyles {
     private static final Color ACTION = new Color(0, 70, 140);
     private static final Color HOVER = new Color(0, 93, 180);
     private static final Color BORDER = new Color(0, 42, 84);
     private static final Color DISABLED = new Color(70, 78, 88);
 
-    private SwingUiStyles() { }
+    private SwingButtonStyles() { }
 
     /** Cria um botao com cores de alto contraste. */
     public static JButton button(String text) {

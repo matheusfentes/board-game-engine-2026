@@ -3,8 +3,8 @@ package base;
 import config.GameConfig;
 import controller.TrilhaSession;
 import java.util.Scanner;
-import table.BoardPrinter;
 import table.Player;
+import ui.BoardPrinter;
 
 /**
  * Interface de terminal da Trilha; delega regras e fases a sessao compartilhada.
@@ -18,21 +18,22 @@ public class TrilhaGame implements Game {
     public TrilhaGame(GameConfig config) { this.config=config; }
 
     /** {@inheritDoc} */
-    @Override public void start(Scanner scanner) {
+    @Override
+    public void start(Scanner scanner) {
         System.out.println("Bem-vindo ao jogo de Trilha!");
         Player first=new Player(readName(scanner,"X"),1,config.players.symbols.get(0));
         Player second=new Player(readName(scanner,"O"),2,config.players.symbols.get(1));
         TrilhaSession session=new TrilhaSession(config,new Player[]{first,second});
 
       while (!session.isOver()) {
-            BoardPrinter.printTrilha(session.board(), session::isPlayable);
-            System.out.println("Turno de "+session.activePlayer().getPlayerName()+" ("+session.activePlayer().getColor()+")");
+            BoardPrinter.printTrilha(session.getBoard(), session::isPlayable);
+            System.out.println("Turno de "+session.getActivePlayer().getPlayerName()+" ("+session.getActivePlayer().getColor()+")");
             String result;
           if (session.isCapturePending()) {
                 int[] target=readPosition(scanner,"Ponto da peca que deseja remover (ex.: d4): ");
                 result=session.capture(target[0],target[1]);
             } else if (session.isPlacing()) {
-                System.out.println("Pecas restantes para colocar: "+session.piecesRemainingToPlace());
+                System.out.println("Pecas restantes para colocar: "+session.getPiecesRemainingToPlace());
                 int[] destination=readPosition(scanner,"Escolha um ponto vazio (ex.: a1): ");
                 result=session.place(destination[0],destination[1]);
             } else {
@@ -42,8 +43,8 @@ public class TrilhaGame implements Game {
             }
             if (!result.isEmpty()) System.out.println(result);
         }
-        BoardPrinter.printTrilha(session.board(), session::isPlayable);
-        System.out.println(session.status());
+        BoardPrinter.printTrilha(session.getBoard(), session::isPlayable);
+        System.out.println(session.getStatus());
     }
 
     /**

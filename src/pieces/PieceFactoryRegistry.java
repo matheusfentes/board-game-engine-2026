@@ -8,7 +8,7 @@ import exception.InvalidConfigurationException;
  * Registro que associa tipos de peca a fabricas Java.
  */
 public final class PieceFactoryRegistry {
-    /** Fabrica capaz de construir um tipo de peca declarado na configuracao. */
+    /** Capaz de construir um tipo de peca declarado na configuracao. */
     @FunctionalInterface
     public interface Factory {
         /**
@@ -50,7 +50,7 @@ public final class PieceFactoryRegistry {
      */
     public static boolean supports(String type) { return type != null && FACTORIES.containsKey(normalize(type)); }
     /**
-     * Cria uma peca ou jogo usando a fabrica registrada.
+     * Cria uma peca do tipo informado usando a fabrica registrada.
      */
     public static Piece create(String type, String symbol, Player owner,
                                int row, int column, String movementRule) {

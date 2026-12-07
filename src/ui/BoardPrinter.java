@@ -1,8 +1,10 @@
-package table;
+package ui;
 
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import pieces.Piece;
+import table.Board;
+import table.Coordinates;
 
 /**
  * Responsavel por exibir no terminal as representacoes dos tabuleiros.
@@ -11,10 +13,9 @@ public final class BoardPrinter {
     private BoardPrinter() { }
 
     /**
-     * Imprime o tabuleiro no formato apropriado ao jogo.
+     * Imprime o tabuleiro de Xiangqi.
      *
      * @param board tabuleiro que sera exibido
-     * @param gameType identificador do tipo de jogo
      */
     public static void print(Board board) { printGrid(board); }
 

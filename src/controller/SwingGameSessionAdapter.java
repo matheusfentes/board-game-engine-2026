@@ -10,7 +10,7 @@ import table.Player;
 /**
  * Adapta cliques e consultas da interface Swing aos controladores dos jogos.
  */
-public final class SwingGameSession {
+public final class SwingGameSessionAdapter {
     /**
      * Identifica qual controlador de jogo esta sendo adaptado pela interface.
      */
@@ -20,7 +20,7 @@ public final class SwingGameSession {
     private final Kind kind;
     private final Player[] players;
     private final Board board;
-    private final XiangqiManagement xiangqi;
+    private final XiangqiSession xiangqi;
     private final TrilhaSession trilha;
     private final LineGameSession line;
     private int selectedRow = -1, selectedColumn = -1;
@@ -28,7 +28,7 @@ public final class SwingGameSession {
     /**
      * Cria o adaptador grafico e a sessao correspondente ao tipo de jogo.
      */
-    public SwingGameSession(GameConfig config) {
+    public SwingGameSessionAdapter(GameConfig config) {
         this.config = config;
         String game = config.game.toLowerCase(java.util.Locale.ROOT);
         kind = game.equals("xiangqi") ? Kind.XIANGQI : game.equals("trilha") ? Kind.TRILHA : Kind.LINE;
@@ -47,11 +47,11 @@ public final class SwingGameSession {
         line = null;
         if (kind == Kind.XIANGQI) {
             board = XiangqiBoardFactory.create(config, players);
-            xiangqi = new XiangqiManagement(board, players, config);
+            xiangqi = new XiangqiSession(board, players, config);
             trilha = null;
         } else {
             trilha = new TrilhaSession(config, players);
-            board = trilha.board();
+            board = trilha.getBoard();
             xiangqi = null;
         }
     }
@@ -59,12 +59,12 @@ public final class SwingGameSession {
     /**
      * Retorna a quantidade de linhas do tabuleiro.
      */
-    public int rows() { return kind == Kind.LINE ? line.rows() : board.getBoardSizeLine(); }
+    public int getRows() { return kind == Kind.LINE ? line.getRows() : board.getBoardSizeLine(); }
 
     /**
      * Retorna a quantidade de colunas do tabuleiro.
      */
-    public int columns() { return kind == Kind.LINE ? line.columns() : board.getBoardSizeCol(); }
+    public int getColumns() { return kind == Kind.LINE ? line.getColumns() : board.getBoardSizeCol(); }
 
     /**
      * Informa se a partida usa queda de pecas por coluna.
@@ -75,15 +75,15 @@ public final class SwingGameSession {
      * Informa se a coordenada pertence a uma casa valida para este jogo.
      */
     public boolean isPlayable(int row, int column) {
-        if (row < 0 || row >= rows() || column < 0 || column >= columns()) return false;
+        if (row < 0 || row >= getRows() || column < 0 || column >= getColumns()) return false;
         return kind != Kind.TRILHA || TrilhaRules.isNode(row, column);
     }
 
     /**
      * Retorna o texto que deve aparecer na casa indicada.
      */
-    public String cellText(int row, int column) {
-        if (kind == Kind.LINE) return line.cell(row, column);
+    public String getCellText(int row, int column) {
+        if (kind == Kind.LINE) return line.getCell(row, column);
         Piece piece = board.getPiece(row, column);
         return piece == null ? null : piece.getPlainSymbol();
     }
@@ -91,8 +91,8 @@ public final class SwingGameSession {
     /**
      * Retorna o identificador do dono da peca na casa, se houver.
      */
-    public String cellOwner(int row, int column) {
-        if (kind == Kind.LINE) return line.cellOwner(row, column);
+    public String getCellOwner(int row, int column) {
+        if (kind == Kind.LINE) return line.getCellOwner(row, column);
         Piece piece = board.getPiece(row, column);
         return piece == null ? null : piece.getPlayer().getColor();
     }
@@ -117,10 +117,18 @@ public final class SwingGameSession {
     /**
      * Retorna o identificador do participante que joga neste turno.
      */
-    public String currentPlayer() {
-        if (kind == Kind.LINE) return line.currentPlayer();
-        Player active = kind == Kind.XIANGQI ? xiangqi.getTurn() : trilha.activePlayer();
+    public String getCurrentPlayer() {
+        if (kind == Kind.LINE) return line.getCurrentPlayer();
+        Player active = kind == Kind.XIANGQI ? xiangqi.getTurn() : trilha.getActivePlayer();
         return active.getPlayerName() + " (" + active.getColor() + ")";
+    }
+
+    /**
+     * Retorna os segundos restantes do jogador atual ou -1 se nao houver limite.
+     */
+    public int getTimeRemainingSeconds() {
+        if (kind == Kind.LINE) return line.getTimeRemainingSeconds();
+        return kind == Kind.XIANGQI ? xiangqi.getTime() : -1;
     }
 
     /**
@@ -135,7 +143,7 @@ public final class SwingGameSession {
     /**
      * Localiza o indice visual do participante pelo identificador de dono.
      */
-    public int ownerIndex(String owner) {
+    public int getOwnerIndex(String owner) {
         if (owner == null) return -1;
         if (kind == Kind.LINE) return config.players.symbols.indexOf(owner);
         for (int i = 0; i < players.length; i++) if (players[i].getColor().equalsIgnoreCase(owner)) return i;
@@ -145,11 +153,11 @@ public final class SwingGameSession {
     /**
      * Retorna uma mensagem sobre a fase ou o resultado atual da partida.
      */
-    public String status() {
-        if (kind == Kind.LINE) return line.status();
-        if (kind == Kind.TRILHA) return trilha.status();
-        String terminal = xiangqi.status();
-        return terminal != null ? terminal : "Turno — " + currentPlayer() + ". Selecione uma peca.";
+    public String getStatus() {
+        if (kind == Kind.LINE) return line.getStatus();
+        if (kind == Kind.TRILHA) return trilha.getStatus();
+        String terminal = xiangqi.getStatus();
+        return terminal != null ? terminal : "Turno — " + getCurrentPlayer() + ". Selecione uma peca.";
     }
 
     /**
@@ -166,13 +174,13 @@ public final class SwingGameSession {
      */
     private String clickLine(int row, int column) {
         if (line.isOver()) return "A partida ja terminou.";
-        if (!line.requiresOriginSelection()) {
+        if (!line.isOriginSelectionRequired()) {
             return line.play(isDropGame() ? -1 : row, column);
         }
-        String owner = line.cellOwner(row, column);
+        String owner = line.getCellOwner(row, column);
         if (selectedRow < 0) {
             if (owner == null) return "Selecione uma casa que contenha uma peca.";
-            if (!owner.equals(line.currentPlayer())) return "Essa peca pertence ao adversario.";
+            if (!owner.equals(line.getCurrentPlayer())) return "Essa peca pertence ao adversario.";
             selectedRow = row;
             selectedColumn = column;
             return "Peca selecionada.";
@@ -181,7 +189,7 @@ public final class SwingGameSession {
             clearSelection();
             return "Selecao cancelada.";
         }
-        if (owner != null && owner.equals(line.currentPlayer())) {
+        if (owner != null && owner.equals(line.getCurrentPlayer())) {
             selectedRow = row;
             selectedColumn = column;
             return "Peca selecionada.";
@@ -234,7 +242,7 @@ public final class SwingGameSession {
         if (trilha.isPlacing()) return trilha.place(row, column);
 
         Piece clicked = board.getPiece(row, column);
-        Player active = trilha.activePlayer();
+        Player active = trilha.getActivePlayer();
         if (selectedRow < 0) {
             if (clicked == null || clicked.getPlayer().getPlayerCode() != active.getPlayerCode()) return "Selecione uma peca sua.";
             selectedRow = row;

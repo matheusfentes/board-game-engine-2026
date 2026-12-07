@@ -2,11 +2,11 @@ package base;
 import java.util.Scanner;
 
 import controller.XiangqiBoardFactory;
-import controller.XiangqiManagement;
-import table.BoardPrinter;
+import controller.XiangqiSession;
 import table.Board;
 import table.Player;
 import config.GameConfig;
+import ui.BoardPrinter;
 
 /**
  * Interface de terminal do Xiangqi; delega estado e validacao ao tabuleiro e controlador.
@@ -18,28 +18,27 @@ public class XiangqiGame implements Game {
      */
     public XiangqiGame(GameConfig config) { this.config = config; }
 
-    /** {@inheritDoc} */
-    @Override
     /**
      * Executa o ciclo interativo deste jogo no terminal.
      */
+    @Override
     public void start(Scanner scanner) {
         Board gameBoard = initializeGame(scanner);
-        XiangqiManagement gameManager = new XiangqiManagement(gameBoard, new Player[]{gameBoard.getPlayer1(), gameBoard.getPlayer2()}, config);
-        while (!gameManager.isGameOver()) {
-            Player jogadorAtual = gameManager.getTurn();
+        XiangqiSession session = new XiangqiSession(gameBoard, new Player[]{gameBoard.getPlayer1(), gameBoard.getPlayer2()}, config);
+        while (!session.isGameOver()) {
+            Player jogadorAtual = session.getTurn();
             System.out.println("\n========================================");
             System.out.println(" TURNO: " + jogadorAtual.getPlayerName() + " (" + jogadorAtual.getColor() + ")");
-            System.out.println(" TEMPO RESTANTE: " + (gameManager.getTime() < 0 ? "sem limite" : gameManager.getTime() + " segundos"));
+            System.out.println(" TEMPO RESTANTE: " + (session.getTime() < 0 ? "sem limite" : session.getTime() + " segundos"));
             System.out.println("========================================");
 
             BoardPrinter.print(gameBoard);
             int[] origin = readPosition(scanner, "origem");
             int[] destination = readPosition(scanner, "destino");
-            String error = gameManager.tryMove(origin[0], origin[1], destination[0], destination[1]);
+            String error = session.tryMove(origin[0], origin[1], destination[0], destination[1]);
             if (error != null) System.out.println(error);
         }
-        printGameOver(gameManager);
+        printGameOver(session);
     }
 
     private int[] readPosition(Scanner scanner, String role) {
@@ -86,10 +85,10 @@ public class XiangqiGame implements Game {
         return gameBoard;
     }
 
-    private void printGameOver(XiangqiManagement gameManager) {
-        Player loser = gameManager.getTurn();
-        Player winner = gameManager.getOpponent();
-        switch (gameManager.getEndReason()) {
+    private void printGameOver(XiangqiSession session) {
+        Player loser = session.getTurn();
+        Player winner = session.getOpponent();
+        switch (session.getEndReason()) {
             case TIME_EXPIRED:
                 System.out.println("\n[Fim de Jogo] O tempo acabou!");
                 System.out.println(loser.getPlayerName() + " perdeu a partida!");

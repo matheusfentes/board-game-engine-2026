@@ -12,6 +12,7 @@ import table.Player;
  */
 public final class LineGameSession extends AbstractGameSession {
     private final LineGameMoveService moves;
+    private final TurnClock clock;
     private int turnsWithoutCapture;
     private String winner;
     private boolean draw;
@@ -21,7 +22,8 @@ public final class LineGameSession extends AbstractGameSession {
     }
 
     private LineGameSession(GameConfig config, Player[] players) {
-        super(config, createBoard(config, players), players);
+        super(config, createEmptyBoard(config, players), players);
+        this.clock = new TurnClock(config.turn.timeLimitSeconds, getParticipantCount());
         this.moves = new LineGameMoveService(config, board);
         populateInitialPieces();
     }
@@ -32,68 +34,77 @@ public final class LineGameSession extends AbstractGameSession {
         return new Player[] { new Player(s1, 1, s1), new Player(s2, 2, s2) };
     }
 
-    private static Board createBoard(GameConfig config, Player[] players) {
-        return new Board(players[0], players[1], config.board.rows, config.board.columns);
-    }
-
     private void populateInitialPieces() {
         if (config.initialPosition == null) return;
         for (GameConfig.PlacementConfig placement : config.initialPosition) {
-            Player owner = participantForColor(placement.player);
+            Player owner = getParticipantForColor(placement.player);
             Piece piece = moves.createInitialPiece(placement, owner);
             board.placePiece(placement.row, placement.column, piece);
         }
     }
 
     public boolean isDropGame() { return "DROP".equalsIgnoreCase(config.rules.placement); }
-    public boolean requiresOriginSelection() { return "FIXED".equalsIgnoreCase(config.rules.placement); }
+    public boolean isOriginSelectionRequired() { return "FIXED".equalsIgnoreCase(config.rules.placement); }
 
-    public String cell(int row, int column) {
+    public String getCell(int row, int column) {
         Piece piece = board.getPiece(row, column);
         return piece == null ? null : piece.getPlainSymbol();
     }
 
-    public String cellOwner(int row, int column) {
+    public String getCellOwner(int row, int column) {
         Piece piece = board.getPiece(row, column);
         return piece == null ? null : piece.getPlayer().getColor();
     }
 
     public boolean isLegalDestination(int fromRow, int fromColumn, int toRow, int toColumn) {
-        return moves.isLegalDestination(fromRow, fromColumn, toRow, toColumn, currentPlayer());
+        return moves.isLegalDestination(fromRow, fromColumn, toRow, toColumn, getCurrentPlayer());
     }
 
-    public String currentPlayer() { return activeParticipant().getColor(); }
-    public boolean isOver() { return winner != null || draw; }
+    public String getCurrentPlayer() { return getActiveParticipant().getColor(); }
+    public boolean isOver() {
+        return winner != null || draw || isTimeExpired();
+    }
 
-    public String status() {
+    private boolean isTimeExpired() {
+        return clock.isExpired(getActiveParticipantIndex());
+    }
+
+    public int getTimeRemainingSeconds() {
+        return clock.remainingSeconds(getActiveParticipantIndex());
+    }
+
+    public String getStatus() {
+        if (isTimeExpired())
+            return "TEMPO ESGOTADO: " + getCurrentPlayer() + " perdeu; "
+                    + getOtherParticipant().getColor() + " venceu.";
         if (winner != null) {
-            if (moves.usesRoyalSafety() && moves.isRoyalUnderAttack(currentPlayer()))
+            if (moves.usesRoyalSafety() && moves.isRoyalUnderAttack(getCurrentPlayer()))
                 return "XEQUE-MATE! " + winner + " venceu.";
             return winner + " venceu!";
         }
         if (draw) return "Empate atingido pela regra configurada.";
-        if (moves.isChaining()) return "Turno de " + currentPlayer() + " (continue a captura em cadeia)";
-        if (moves.usesRoyalSafety() && moves.isRoyalUnderAttack(currentPlayer()))
-            return "XEQUE! Turno de " + currentPlayer() + ".";
-        return "Turno de " + currentPlayer();
+        if (moves.isChaining()) return "Turno de " + getCurrentPlayer() + " (continue a captura em cadeia)";
+        if (moves.usesRoyalSafety() && moves.isRoyalUnderAttack(getCurrentPlayer()))
+            return "XEQUE! Turno de " + getCurrentPlayer() + ".";
+        return "Turno de " + getCurrentPlayer();
     }
 
     public String play(int row, int column) {
         if (isOver()) return "A partida ja terminou.";
-        if (requiresOriginSelection()) return "Este jogo exige mover uma peca existente.";
-        if (column < 0 || column >= columns()) return "Coluna fora do tabuleiro.";
+        if (isOriginSelectionRequired()) return "Este jogo exige mover uma peca existente.";
+        if (column < 0 || column >= getColumns()) return "Coluna fora do tabuleiro.";
 
         if (isDropGame()) {
             if (row != -1) return "Informe apenas a coluna.";
-            row = rows() - 1;
+            row = getRows() - 1;
             while (row >= 0 && board.getPiece(row, column) != null) row--;
             if (row < 0) return "Coluna cheia.";
         }
 
-        if (row < 0 || row >= rows()) return "Linha fora do tabuleiro.";
+        if (row < 0 || row >= getRows()) return "Linha fora do tabuleiro.";
         if (board.getPiece(row, column) != null) return "A casa ja esta ocupada.";
 
-        Player active = activeParticipant();
+        Player active = getActiveParticipant();
         Piece placed = new Piece(active.getColor(), active, row, column);
         board.placePiece(row, column, placed);
         turnsWithoutCapture++;
@@ -103,8 +114,8 @@ public final class LineGameSession extends AbstractGameSession {
 
     public String move(int fromRow, int fromColumn, int toRow, int toColumn) {
         if (isOver()) return "A partida ja terminou.";
-        Player active = activeParticipant();
-        LineGameMoveService.MoveResult result = moves.move(fromRow, fromColumn, toRow, toColumn, currentPlayer());
+        Player active = getActiveParticipant();
+        LineGameMoveService.MoveResult result = moves.move(fromRow, fromColumn, toRow, toColumn, getCurrentPlayer());
         if (result.error != null) return result.error;
         turnsWithoutCapture = result.captured ? 0 : turnsWithoutCapture + 1;
         if (result.turnEnded) evaluateEndOfTurn(active);
@@ -134,7 +145,8 @@ public final class LineGameSession extends AbstractGameSession {
             return;
         }
 
+        clock.finishTurn(getActiveParticipantIndex());
         advanceParticipant();
-        if (requiresOriginSelection() && !moves.hasAnyLegalAction(currentPlayer())) winner = active.getColor();
+        if (isOriginSelectionRequired() && !moves.hasAnyLegalAction(getCurrentPlayer())) winner = active.getColor();
     }
 }

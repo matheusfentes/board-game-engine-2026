@@ -12,7 +12,7 @@
     { "name": "Cannon", "symbol": "炮", "quantity": 2, "perPlayer": true, "movementRule": "ORTHOGONAL" },
     { "name": "Pawn", "symbol": "兵", "quantity": 5, "perPlayer": true, "movementRule": "FORWARD_1_SIDEWAYS_AFTER_RIVER" }
   ],
-  "turn": { "firstPlayer": "Red", "order": "ALTERNATING", "timeLimitSeconds": 900 },
+  "turn": { "firstPlayer": "Red", "order": "ALTERNATING", "timeLimitSeconds": 30 },
   "rules": {
     "placement": "FIXED",
     "movementRule": ["PATH_MUST_BE_CLEAR", "GENERAL_MUST_STAY_SAFE"],

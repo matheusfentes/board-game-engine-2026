@@ -1,5 +1,5 @@
 {
-  "game": "Xadrez 8x8 (regras disponíveis)",
+  "game": "Xadrez 8x8",
   "board": { "rows": 8, "columns": 8 },
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
   "players": { "count": 2, "symbols": ["P", "B"] },

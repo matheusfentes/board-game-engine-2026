@@ -1,6 +1,6 @@
 package ui;
 
-import controller.SwingGameSession;
+import controller.SwingGameSessionAdapter;
 import table.Coordinates;
 
 import javax.swing.BorderFactory;
@@ -34,7 +34,7 @@ final class BoardView extends JPanel {
     private final JPanel grid = new JPanel(new GridBagLayout());
     private final JPanel centeredGrid = new JPanel(new GridBagLayout());
     private final JScrollPane scrollPane = new JScrollPane(centeredGrid);
-    private SwingGameSession session;
+    private SwingGameSessionAdapter session;
     private BiConsumer<Integer, Integer> onCellClick;
     private JButton[][] cells;
     private int cellSize;
@@ -55,7 +55,7 @@ final class BoardView extends JPanel {
         });
     }
 
-    void showGame(SwingGameSession session, BiConsumer<Integer, Integer> onCellClick) {
+    void showGame(SwingGameSessionAdapter session, BiConsumer<Integer, Integer> onCellClick) {
         this.session = session;
         this.onCellClick = onCellClick;
         buildGrid();
@@ -65,11 +65,11 @@ final class BoardView extends JPanel {
     void refresh() {
         if (session == null || cells == null) return;
         boolean gameOver = session.isOver();
-        for (int row = 0; row < session.rows(); row++) {
-            for (int column = 0; column < session.columns(); column++) {
+        for (int row = 0; row < session.getRows(); row++) {
+            for (int column = 0; column < session.getColumns(); column++) {
                 JButton cell = cells[row][column];
                 if (cell == null) continue;
-                String piece = session.cellText(row, column);
+                String piece = session.getCellText(row, column);
                 String coordinate = Coordinates.format(row, column);
                 boolean selected = session.isSelected(row, column);
                 boolean legalDestination = session.isLegalDestination(row, column);
@@ -80,7 +80,7 @@ final class BoardView extends JPanel {
                 cell.setText(piece == null
                         ? "<html><span style='font-size:11pt;color:#1F2937'>" + coordinate + "</span></html>"
                         : piece);
-                int owner = session.ownerIndex(session.cellOwner(row, column));
+                int owner = session.getOwnerIndex(session.getCellOwner(row, column));
                 cell.setForeground(piece == null ? new Color(31, 41, 55)
                         : PLAYER_GLYPHS[Math.max(0, owner) % PLAYER_GLYPHS.length]);
                 Color border = legalDestination ? new Color(21, 128, 61)
@@ -102,8 +102,8 @@ final class BoardView extends JPanel {
     private void buildGrid() {
         grid.removeAll();
         centeredGrid.removeAll();
-        int rows = session.rows();
-        int columns = session.columns();
+        int rows = session.getRows();
+        int columns = session.getColumns();
         cellSize = calculateCellSize(rows, columns);
         cells = new JButton[rows][columns];
 
@@ -164,7 +164,7 @@ final class BoardView extends JPanel {
 
     private void resizeCellsIfNeeded() {
         if (session == null || cells == null) return;
-        int resized = calculateCellSize(session.rows(), session.columns());
+        int resized = calculateCellSize(session.getRows(), session.getColumns());
         if (resized == cellSize) return;
         buildGrid();
         refresh();
