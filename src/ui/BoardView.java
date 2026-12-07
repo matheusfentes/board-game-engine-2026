@@ -11,16 +11,21 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 import javax.swing.plaf.basic.BasicButtonUI;
 import java.awt.BorderLayout;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.util.function.BiConsumer;
+import rules.trilha.TrilhaRules;
 
-/** Constroi e desenha a grade do jogo sem conter regras de partida. */
+/** Constroi e desenha o tabuleiro sem conter regras de partida. */
 final class BoardView extends JPanel {
     private static final Color BACKGROUND = new Color(17, 24, 39);
     private static final Color LIGHT_SQUARE = new Color(245, 222, 179);
@@ -31,7 +36,7 @@ final class BoardView extends JPanel {
     private static final Color[] PLAYER_GLYPHS = {new Color(153, 27, 27), new Color(30, 58, 138)};
     private static final int CELL_GAP = 3;
 
-    private final JPanel grid = new JPanel(new GridBagLayout());
+    private JPanel grid;
     private final JPanel centeredGrid = new JPanel(new GridBagLayout());
     private final JScrollPane scrollPane = new JScrollPane(centeredGrid);
     private SwingGameSessionAdapter session;
@@ -70,16 +75,15 @@ final class BoardView extends JPanel {
                 JButton cell = cells[row][column];
                 if (cell == null) continue;
                 String piece = session.getCellText(row, column);
-                String coordinate = Coordinates.format(row, column);
+                String coordinate = getCoordinate(row, column);
                 boolean selected = session.isSelected(row, column);
                 boolean legalDestination = session.isLegalDestination(row, column);
                 cell.setToolTipText(legalDestination
                         ? coordinate + " - destino legal; clique para realizar a jogada"
                         : coordinate + (piece == null ? "" : " · " + piece));
                 cell.setEnabled(!gameOver);
-                cell.setText(piece == null
-                        ? "<html><span style='font-size:11pt;color:#1F2937'>" + coordinate + "</span></html>"
-                        : piece);
+                cell.setText(piece != null ? piece : session.isMillBoard()
+                        ? "+" : "<html><span style='font-size:11pt;color:#1F2937'>" + coordinate + "</span></html>");
                 int owner = session.getOwnerIndex(session.getCellOwner(row, column));
                 cell.setForeground(piece == null ? new Color(31, 41, 55)
                         : PLAYER_GLYPHS[Math.max(0, owner) % PLAYER_GLYPHS.length]);
@@ -88,8 +92,10 @@ final class BoardView extends JPanel {
                         : piece == null ? new Color(120, 78, 42)
                         : PLAYER_BORDERS[Math.max(0, owner) % PLAYER_BORDERS.length];
                 int borderWidth = legalDestination || selected ? 4 : piece == null ? 1 : 3;
-                cell.setBorder(BorderFactory.createLineBorder(border, borderWidth));
-                Color square = (row + column) % 2 == 0 ? LIGHT_SQUARE : DARK_SQUARE;
+                if (cell instanceof MillNodeButton nodeButton) nodeButton.setOutline(border, borderWidth);
+                else cell.setBorder(BorderFactory.createLineBorder(border, borderWidth));
+                Color square = session.isMillBoard() ? LIGHT_SQUARE
+                        : (row + column) % 2 == 0 ? LIGHT_SQUARE : DARK_SQUARE;
                 if (selected) square = SELECTED;
                 else if (legalDestination) square = LEGAL;
                 cell.setBackground(square);
@@ -100,7 +106,16 @@ final class BoardView extends JPanel {
     }
 
     private void buildGrid() {
-        grid.removeAll();
+        if (session.isMillBoard()) {
+            buildMillGrid();
+            return;
+        }
+
+        buildSquareGrid();
+    }
+
+    private void buildSquareGrid() {
+        grid = new JPanel(new GridBagLayout());
         centeredGrid.removeAll();
         int rows = session.getRows();
         int columns = session.getColumns();
@@ -152,6 +167,86 @@ final class BoardView extends JPanel {
         centeredGrid.repaint();
     }
 
+    private void buildMillGrid() {
+        centeredGrid.removeAll();
+        int rows = session.getRows();
+        int columns = session.getColumns();
+        cellSize = calculateCellSize(rows, columns);
+        int nodeSize = Math.max(28, (int) (cellSize * 0.58));
+        int labelSpace = Math.max(28, cellSize / 2);
+        int firstCenterX = labelSpace + nodeSize / 2;
+        int firstCenterY = labelSpace + nodeSize / 2;
+        int width = firstCenterX + (columns - 1) * cellSize + nodeSize / 2 + 8;
+        int height = firstCenterY + (rows - 1) * cellSize + nodeSize / 2 + 8;
+        grid = new JPanel(null) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                Graphics2D drawing = (Graphics2D) graphics.create();
+                drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                drawing.setColor(new Color(180, 133, 87));
+                drawing.setStroke(new BasicStroke(Math.max(2f, cellSize / 24f),
+                        BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                for (TrilhaRules.BoardSegment segment : session.getMillSegments()) {
+                    int startX = firstCenterX + segment.start().column() * cellSize;
+                    int startY = firstCenterY + segment.start().row() * cellSize;
+                    int endX = firstCenterX + segment.end().column() * cellSize;
+                    int endY = firstCenterY + segment.end().row() * cellSize;
+                    drawing.drawLine(startX, startY, endX, endY);
+                }
+                drawing.dispose();
+            }
+        };
+        grid.setOpaque(true);
+        grid.setBackground(BACKGROUND);
+        grid.setPreferredSize(new Dimension(width, height));
+        cells = new JButton[rows][columns];
+
+        for (int column = 0; column < columns; column++) {
+            JLabel label = createMillAxisLabel(Integer.toString(column + 1));
+            label.setBounds(firstCenterX + column * cellSize - nodeSize / 2, 0, nodeSize, labelSpace);
+            grid.add(label);
+        }
+        for (int row = 0; row < rows; row++) {
+            JLabel label = createMillAxisLabel(Coordinates.columnName(row).toLowerCase(java.util.Locale.ROOT));
+            label.setBounds(0, firstCenterY + row * cellSize - nodeSize / 2, labelSpace, nodeSize);
+            grid.add(label);
+        }
+        for (int row = 0; row < rows; row++) {
+            for (int column = 0; column < columns; column++) {
+                if (!session.isPlayable(row, column)) continue;
+                MillNodeButton cell = new MillNodeButton();
+                cell.setPreferredSize(new Dimension(nodeSize, nodeSize));
+                cell.setFont(new Font(Font.SANS_SERIF, Font.BOLD, pieceFontSize()));
+                cell.setToolTipText(getCoordinate(row, column));
+                final int targetRow = row;
+                final int targetColumn = column;
+                cell.addActionListener(event -> onCellClick.accept(targetRow, targetColumn));
+                int centerX = firstCenterX + column * cellSize;
+                int centerY = firstCenterY + row * cellSize;
+                cell.setBounds(centerX - nodeSize / 2, centerY - nodeSize / 2, nodeSize, nodeSize);
+                cells[row][column] = cell;
+                grid.add(cell);
+            }
+        }
+        centeredGrid.add(grid);
+        centeredGrid.revalidate();
+        centeredGrid.repaint();
+    }
+
+    private JLabel createMillAxisLabel(String text) {
+        JLabel label = new JLabel(text, SwingConstants.CENTER);
+        label.setForeground(new Color(156, 163, 175));
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        return label;
+    }
+
+    private String getCoordinate(int row, int column) {
+        return session.isMillBoard()
+                ? Coordinates.columnName(row).toLowerCase(java.util.Locale.ROOT) + (column + 1)
+                : Coordinates.format(row, column);
+    }
+
     private void addAxis(String text, int row, int column, GridBagConstraints constraints) {
         JLabel axis = new JLabel(text, SwingConstants.CENTER);
         axis.setForeground(new Color(156, 163, 175));
@@ -185,5 +280,40 @@ final class BoardView extends JPanel {
 
     private int pieceFontSize() {
         return Math.max(11, Math.min(30, (int) (cellSize * 0.46)));
+    }
+
+    private static final class MillNodeButton extends JButton {
+        private Color outline = new Color(120, 78, 42);
+        private int outlineWidth = 2;
+
+        private MillNodeButton() {
+            setUI(new BasicButtonUI());
+            setFocusPainted(false);
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+        }
+
+        private void setOutline(Color color, int width) {
+            outline = color;
+            outlineWidth = width;
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D drawing = (Graphics2D) graphics.create();
+            drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            drawing.setColor(getBackground());
+            drawing.fillOval(1, 1, getWidth() - 2, getHeight() - 2);
+            drawing.dispose();
+            super.paintComponent(graphics);
+            drawing = (Graphics2D) graphics.create();
+            drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            drawing.setColor(outline);
+            drawing.setStroke(new BasicStroke(outlineWidth));
+            drawing.drawOval(outlineWidth / 2, outlineWidth / 2,
+                    getWidth() - outlineWidth, getHeight() - outlineWidth);
+            drawing.dispose();
+        }
     }
 }

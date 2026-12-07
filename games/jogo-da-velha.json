@@ -1,6 +1,6 @@
 {
   "game": "LineGame",
-  "board": { "rows": 3, "columns": 3 },
+  "board": { "type": "SQUARE_GRID", "rows": 3, "columns": 3 },
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
   "players": { "count": 2, "symbols": ["X", "O"] },
   "turn": { "firstPlayer": "X", "order": "ALTERNATING", "timeLimitSeconds": 0 },

@@ -46,6 +46,7 @@ O que voce pode mudar neste exemplo:
 * `rules.placement`: `EMPTY_POSITION` deixa escolher uma casa livre; `DROP` solta a peca na casa vazia mais baixa da coluna.
 * `rules.movementRule`: use `PLACE_ANY_EMPTY` com `EMPTY_POSITION` ou `DROP` com `DROP`.
 * `rules.winCondition.quantity`: quantidade de simbolos em linha para vencer (`CONNECT_N` ou `ALIGNMENT`).
+* `pieces[].quantity` e `pieces[].perPlayer`: em `EMPTY_POSITION` e `DROP`, definem o estoque de pecas. Com `perPlayer: true`, cada participante recebe essa quantidade; com `false`, a quantidade e compartilhada. Se `pieces` for omitido, o estoque e ilimitado. Quando o jogador da vez nao tiver pecas e ainda houver casas livres, ele perde por falta de jogada legal. As pecas colocadas nesses modos usam o simbolo do jogador.
 
 Para fazer um Connect Four, por exemplo, use `DROP`, `movementRule: ["DROP"]`, grade 6×7 e `quantity: 4`. O arquivo `games/line-connect-4x6.json` e outro exemplo funcional: grade 4×6, colocacao livre e quatro em linha.
 
@@ -140,13 +141,14 @@ Neste exemplo:
 | Campo | Valores/restricoes atuais |
 | --- | --- |
 | `game` | `LineGame`, `Trilha`, `Xiangqi` ou outro identificador em grade (despachado para `LineGame`). |
-| `board.rows`, `board.columns` | Inteiros positivos. LineGame aceita dimensoes configuraveis; Trilha exige 7×7; Xiangqi exige 10×9. |
+| `board.type` | Obrigatorio: `SQUARE_GRID` para grades ou `MILL_BOARD` para o tabuleiro classico de pontos da Trilha. O tipo escolhe a representacao independentemente do jogo; `LineGame` pode usar `MILL_BOARD` em jogos de alinhamento. |
+| `board.rows`, `board.columns` | Inteiros positivos. LineGame com `SQUARE_GRID` aceita dimensoes configuraveis; `MILL_BOARD` e Trilha exigem 7×7; Xiangqi exige `SQUARE_GRID` 10×9. |
 | `position.type` | `ROW_COLUMN` para LineGame/Xiangqi; `BOARD_NODE` para Trilha. |
 | `players.count`, `players.symbols` | Exatamente dois simbolos distintos e nao vazios. Trilha exige `X` e `O`; Xiangqi exige `Red` e `Black`. |
 | `turn.firstPlayer` | Precisa corresponder a um simbolo de `players.symbols`. |
 | `turn.order` | Somente `ALTERNATING`. |
 | `turn.timeLimitSeconds` | Inteiro nao negativo. `0` desativa o relogio; valores positivos limitam o tempo acumulado de cada jogador em Xiangqi e em jogos genericos do `LineGame`. Trilha exige `0`. |
-| `pieces` | Obrigatorio para Trilha e Xiangqi; opcional em `LineGame` (pode definir `symbol` e `movementRule` por peca). |
+| `pieces` | Obrigatorio para Trilha e Xiangqi; em `LineGame`, obrigatorio para `FIXED` e opcional nos modos de colocacao. Em `FIXED`, define os tipos e quantidades iniciais; em `EMPTY_POSITION`/`DROP`, as quantidades definem o estoque (por participante ou compartilhado conforme `perPlayer`). Sem `pieces`, esses modos mantem estoque ilimitado. A quantidade total, considerando `perPlayer`, nao pode exceder as casas jogaveis (24 pontos em `MILL_BOARD`). |
 | `initialPosition` | Xiangqi exige uma posicao completa; `LineGame` exige quando `placement` for `FIXED`; Trilha comeca sem pecas posicionadas. |
 | `rules` | Os valores aceitos dependem do modo. Identificadores precisam corresponder exatamente aos nomes abaixo. |
 
@@ -156,11 +158,11 @@ Neste exemplo:
 - `movementRule`: `PLACE_ANY_EMPTY` (com `EMPTY_POSITION`), `DROP` (com `DROP`), ou regras de deslocamento para `FIXED`: `ORTHOGONAL_1`, `DIAGONAL_1`, `KING_1` (1 casa em qualquer direcao), `FORWARD_1` (1 casa para frente conforme o jogador), `FORWARD_DIAGONAL_1` (1 casa na diagonal frontal), `ORTHOGONAL` (linha reta livre) e `DIAGONAL` (diagonal livre).
 - `pieces[].captureMovementRule`: regra de geometria opcional usada para capturas e ataques. Por exemplo, um peao pode andar com `movementRule: "FORWARD_1"` e capturar com `captureMovementRule: "FORWARD_DIAGONAL_1"`.
 - `pieces[].promotion`: promocao opcional ao chegar a linha inicial do adversario. Defina `symbol` e `movementRule` para a peca promovida; `captureRule` e `captureMovementRule` tambem podem ser substituidas. Se as regras de captura forem omitidas, a peca promovida conserva as regras originais.
-- `captureRule`: regra global de captura. Cada definicao em `pieces` pode declarar seu proprio `captureRule`; quando presente, essa lista substitui a global para aquela peca. No `LineGame`, sao aceitas `NONE`, `OPPONENT_ONLY` (captura por substituicao na casa de destino), `JUMP_OVER`, `JUMP_OVER_CHAIN` e `CANNON_REQUIRES_ONE_SCREEN` (captura ortogonal com exatamente uma peca entre atacante e alvo). A regra de canhao tambem permite a captura mesmo quando o movimento ortogonal comum considera o caminho bloqueado.
-- `winCondition`: `CONNECT_N` ou `ALIGNMENT` (quantidade inteira de 2 ate a maior dimensao), `ELIMINATION` (quantidade minima de pecas restantes do adversario, >= 0), `CAPTURE_ROYAL` (vence ao capturar todas as pecas adversarias cujo simbolo comeca com `R`), `OPPONENT_HAS_NO_LEGAL_MOVE` (vence quando o adversario nao tem lance geometrico legal) ou `CHECKMATE_OR_NO_LEGAL_MOVE` (marca as pecas com simbolo iniciado por `R` como Reis, impede movimentos que deixem o proprio Rei sob ataque e vence quando o adversario nao tem resposta legal; se estiver sob ataque, anuncia xeque-mate).
+- `captureRule`: regra global de captura. Cada definicao em `pieces` pode declarar seu proprio `captureRule`; quando presente, essa lista substitui a global para aquela peca. No `LineGame`, sao aceitas `NONE`, `OPPONENT_ONLY` (captura por substituicao na casa de destino), `JUMP_OVER`, `JUMP_OVER_CHAIN` e `CANNON_REQUIRES_ONE_SCREEN` (captura ortogonal com exatamente uma peca entre atacante e alvo). Capturas exigem `placement: "FIXED"`; a regra de canhao tambem permite a captura mesmo quando o movimento ortogonal comum considera o caminho bloqueado.
+- `winCondition`: `CONNECT_N` ou `ALIGNMENT` (quantidade inteira de 2 ate a maior dimensao), `ELIMINATION` (quantidade minima de pecas restantes do adversario, >= 0), `CAPTURE_ROYAL` (vence ao capturar todas as pecas adversarias cujo simbolo comeca com `R`), `OPPONENT_HAS_NO_LEGAL_MOVE` (vence quando o adversario nao tem acao legal para o modo de posicionamento configurado: movimento em `FIXED`, casa vazia em `EMPTY_POSITION` ou coluna com espaco em `DROP`) ou `CHECKMATE_OR_NO_LEGAL_MOVE` (modo `FIXED`: marca as pecas com simbolo iniciado por `R` como Reis, impede movimentos que deixem o proprio Rei sob ataque e vence quando o adversario nao tem resposta legal; se estiver sob ataque, anuncia xeque-mate).
 
 `CHECKMATE_OR_NO_LEGAL_MOVE` exige `placement: "FIXED"` e posicoes iniciais. Quando cada jogador tem uma peca Rei (`symbol` iniciado por `R`), o motor aplica xeque e xeque-mate. Se faltar um Rei, a condicao continua valida e funciona como vitoria por falta de lances legais. O ataque segue as regras de movimento e captura do JSON; o motor nao infere movimentos especiais, como captura diagonal de peao.
-- `drawCondition`: `BOARD_FULL`, `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD` (com `turns` positivo) ou `NONE`.
+- `drawCondition`: `BOARD_FULL`, `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD` (com `turns` positivo) ou `NONE`. `turns` nao pode ser negativo.
 
 ### Regras de captura da Trilha
 

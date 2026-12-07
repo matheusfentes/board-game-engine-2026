@@ -2,6 +2,7 @@ package controller;
 
 import base.LineGame;
 import config.GameConfig;
+import java.util.List;
 import pieces.Piece;
 import rules.trilha.TrilhaRules;
 import table.Board;
@@ -71,12 +72,21 @@ public final class SwingGameSessionAdapter {
      */
     public boolean isDropGame() { return kind == Kind.LINE && line.isDropGame(); }
 
+    public boolean isMillBoard() {
+        return GameConfig.BoardConfig.MILL_BOARD.equals(config.board.type);
+    }
+
     /**
      * Informa se a coordenada pertence a uma casa valida para este jogo.
      */
     public boolean isPlayable(int row, int column) {
         if (row < 0 || row >= getRows() || column < 0 || column >= getColumns()) return false;
-        return kind != Kind.TRILHA || TrilhaRules.isNode(row, column);
+        if (!isMillBoard()) return true;
+        return kind == Kind.LINE ? line.isPlayable(row, column) : TrilhaRules.isNode(row, column);
+    }
+
+    public List<TrilhaRules.BoardSegment> getMillSegments() {
+        return isMillBoard() ? TrilhaRules.getBoardSegments() : List.of();
     }
 
     /**
@@ -174,6 +184,7 @@ public final class SwingGameSessionAdapter {
      */
     private String clickLine(int row, int column) {
         if (line.isOver()) return "A partida ja terminou.";
+        if (!isPlayable(row, column)) return "Essa casa nao e um ponto jogavel do tabuleiro.";
         if (!line.isOriginSelectionRequired()) {
             return line.play(isDropGame() ? -1 : row, column);
         }

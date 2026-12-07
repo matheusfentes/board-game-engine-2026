@@ -25,8 +25,8 @@ public final class LineGame implements Game {
         System.out.println("Bem-vindo ao " + config.game + "!");
         LineGameSession session = newSession();
         while (!session.isOver()) {
-            BoardPrinter.printCoordinateGrid(session.getRows(), session.getColumns(), session::getCell);
-            System.out.println("Turno: " + session.getCurrentPlayer());
+            BoardPrinter.printConfigured(config.board.type, session);
+            System.out.println(session.getStatus());
             int timeRemaining = session.getTimeRemainingSeconds();
             if (timeRemaining >= 0)
                 System.out.println("Tempo restante: " + timeRemaining + " segundos.");
@@ -48,14 +48,16 @@ public final class LineGame implements Game {
             } else {
                 System.out.print(session.isDropGame()
                         ? "Coluna (A-" + Coordinates.columnName(config.board.columns - 1) + "): "
-                        : "Casa (ex.: A1): ");
+                        : config.board.type.equals(GameConfig.BoardConfig.MILL_BOARD)
+                                ? "Ponto (ex.: a1): "
+                                : "Casa (ex.: A1): ");
                 String input = scanner.nextLine().trim();
                 int row, column;
                 if (session.isDropGame()) {
                     row = -1;
                     column = Coordinates.parseColumn(input);
                 } else {
-                    int[] position = Coordinates.parse(input);
+                    int[] position = parsePosition(input);
                     row = position == null ? -1 : position[0];
                     column = position == null ? -1 : position[1];
                 }
@@ -63,7 +65,23 @@ public final class LineGame implements Game {
                 if (!message.isEmpty()) System.out.println(message);
             }
         }
-        BoardPrinter.printCoordinateGrid(session.getRows(), session.getColumns(), session::getCell);
+        BoardPrinter.printConfigured(config.board.type, session);
         System.out.println(session.getStatus());
+    }
+
+    private int[] parsePosition(String input) {
+        if (!GameConfig.BoardConfig.MILL_BOARD.equals(config.board.type)) return Coordinates.parse(input);
+        String text = input.trim().toLowerCase(java.util.Locale.ROOT);
+        int split = 0;
+        while (split < text.length() && Character.isLetter(text.charAt(split))) split++;
+        if (split == 0 || split == text.length()) return null;
+        int row = Coordinates.parseColumn(text.substring(0, split));
+        if (row < 0) return null;
+        try {
+            int column = Integer.parseInt(text.substring(split));
+            return column < 1 ? null : new int[] { row, column - 1 };
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 }

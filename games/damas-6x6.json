@@ -1,6 +1,6 @@
 {
   "game": "Damas 6x6",
-  "board": { "rows": 6, "columns": 6 },
+  "board": { "type": "SQUARE_GRID", "rows": 6, "columns": 6 },
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
   "players": { "count": 2, "symbols": ["P", "B"] },
   "pieces": [

@@ -1,0 +1,18 @@
+{
+  "game": "Jogo da Velha",
+  "board": { "type": "SQUARE_GRID", "rows": 7, "columns": 7 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 4, "symbols": ["X", "O", "p", "Q"] },
+  "pieces": [
+    { "name": "Piece", "quantity": 9, "perPlayer": true }
+  ],
+  "turn": { "firstPlayer": "X", "order": "ALTERNATING" },
+  "rules": {
+    "placement": "EMPTY_POSITION",
+    "movementRule": ["PLACE_ANY_EMPTY"],
+    "captureRule": ["NONE"],
+    "winCondition": { "type": "CONNECT_N", "quantity": 3 },
+    "additionalWinCondition": { "type": "OPPONENT_HAS_NO_LEGAL_MOVE" },
+    "drawCondition": { "type": "BOARD_FULL" }
+  }
+}

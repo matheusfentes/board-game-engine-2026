@@ -47,10 +47,18 @@ public final class WinConditionRegistry {
     public static boolean supports(String id) {
         if (id == null) return false;
         String key = id.toUpperCase(Locale.ROOT);
-        // O motor generico avalia a falta de lances depois de alternar o turno.
-        return key.equals("OPPONENT_HAS_NO_LEGAL_MOVE")
-                || key.equals("CHECKMATE_OR_NO_LEGAL_MOVE")
+        return isNoLegalMoveCondition(key)
                 || CONDITIONS.containsKey(key);
+    }
+
+    /**
+     * Informa se a condicao depende da disponibilidade de jogadas do proximo jogador.
+     */
+    public static boolean isNoLegalMoveCondition(String id) {
+        if (id == null) return false;
+        String key = id.toUpperCase(Locale.ROOT);
+        return key.equals("OPPONENT_HAS_NO_LEGAL_MOVE")
+                || key.equals("CHECKMATE_OR_NO_LEGAL_MOVE");
     }
 
     public static boolean isSatisfied(String id, Board board, Player player, int parameter) {

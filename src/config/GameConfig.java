@@ -33,10 +33,17 @@ public class GameConfig {
     }
 
     public static class BoardConfig {
+        public static final String SQUARE_GRID = "SQUARE_GRID";
+        public static final String MILL_BOARD = "MILL_BOARD";
+
+        public String type;
         public int rows;
         public int columns;
 
         public void validar() {
+            required(type, "board.type");
+            if (!Set.of(SQUARE_GRID, MILL_BOARD).contains(type))
+                throw invalid("board.type nao suportado: " + type);
             if (rows < 1) throw invalid("board.rows deve ser positivo");
             if (columns < 1) throw invalid("board.columns deve ser positivo");
         }
@@ -177,6 +184,7 @@ public class GameConfig {
 
         public void validar(String field) {
             required(type, field + ".type");
+            if (quantity < 0) throw invalid(field + ".quantity nao pode ser negativo");
         }
     }
 
@@ -186,6 +194,9 @@ public class GameConfig {
 
         public void validar() {
             required(type, "rules.drawCondition.type");
+            if (turns < 0) throw invalid("rules.drawCondition.turns nao pode ser negativo");
+            if ("NO_CAPTURE_FOR_TURNS_AT_THRESHOLD".equalsIgnoreCase(type) && turns == 0)
+                throw invalid("rules.drawCondition.turns deve ser positivo para NO_CAPTURE_FOR_TURNS_AT_THRESHOLD");
         }
     }
 

@@ -1,6 +1,6 @@
 # Board Game Engine
 
-Engine de jogos de tabuleiro em Java 17+, configurável por JSON. Inclui modo terminal, interface gráfica Swing e regras registradas para jogos de alinhamento, movimentação e captura.
+Engine de jogos de tabuleiro em Java 17+, configurável por JSON. Inclui modo terminal, interface gráfica Swing e regras registradas para jogos de alinhamento, movimentação e captura. O campo `board.type` seleciona a geometria: `SQUARE_GRID` para grades ou `MILL_BOARD` para o tabuleiro clássico de pontos e conexões 7×7, que também pode ser usado por jogos genéricos de alinhamento.
 
 O JSON combina comportamentos já implementados; regras ou algoritmos novos ainda precisam ser registrados no código Java. Consulte [docs/opcoes-json.md](docs/opcoes-json.md) para os campos e identificadores suportados.
 

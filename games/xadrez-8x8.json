@@ -1,6 +1,6 @@
 {
   "game": "Xadrez 8x8",
-  "board": { "rows": 8, "columns": 8 },
+  "board": { "type": "SQUARE_GRID", "rows": 8, "columns": 8 },
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
   "players": { "count": 2, "symbols": ["P", "B"] },
   "pieces": [
