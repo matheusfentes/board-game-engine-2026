@@ -3,6 +3,7 @@ package base;
 import config.GameConfig;
 import controller.TrilhaSession;
 import java.util.Scanner;
+import table.BoardPrinter;
 import table.Player;
 
 /**
@@ -24,7 +25,7 @@ public class TrilhaGame implements Game {
         TrilhaSession session=new TrilhaSession(config,new Player[]{first,second});
 
       while (!session.isOver()) {
-            session.board().printBoard();
+            BoardPrinter.printTrilha(session.board(), session::isPlayable);
             System.out.println("Turno de "+session.activePlayer().getPlayerName()+" ("+session.activePlayer().getColor()+")");
             String result;
           if (session.isCapturePending()) {
@@ -41,7 +42,7 @@ public class TrilhaGame implements Game {
             }
             if (!result.isEmpty()) System.out.println(result);
         }
-        session.board().printBoard();
+        BoardPrinter.printTrilha(session.board(), session::isPlayable);
         System.out.println(session.status());
     }
 

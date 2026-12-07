@@ -3,9 +3,9 @@ package controller;
 import base.LineGame;
 import config.GameConfig;
 import pieces.Piece;
+import rules.trilha.TrilhaRules;
 import table.Board;
 import table.Player;
-import table.RuleSet;
 
 /**
  * Adapta cliques e consultas da interface Swing aos controladores dos jogos.
@@ -20,9 +20,9 @@ public final class SwingGameSession {
     private final Kind kind;
     private final Player[] players;
     private final Board board;
-    private final GameManagement xiangqi;
+    private final XiangqiManagement xiangqi;
     private final TrilhaSession trilha;
-    private final LineGame.Session line;
+    private final LineGameSession line;
     private int selectedRow = -1, selectedColumn = -1;
 
     /**
@@ -46,8 +46,8 @@ public final class SwingGameSession {
             players[i] = new Player("Jogador " + config.players.symbols.get(i), i + 1, config.players.symbols.get(i));
         line = null;
         if (kind == Kind.XIANGQI) {
-            board = new Board(players[0], players[1], new RuleSet(config), config);
-            xiangqi = new GameManagement(board, players, config);
+            board = XiangqiBoardFactory.create(config, players);
+            xiangqi = new XiangqiManagement(board, players, config);
             trilha = null;
         } else {
             trilha = new TrilhaSession(config, players);
@@ -76,7 +76,7 @@ public final class SwingGameSession {
      */
     public boolean isPlayable(int row, int column) {
         if (row < 0 || row >= rows() || column < 0 || column >= columns()) return false;
-        return kind != Kind.TRILHA || board.getRuleSet().isTrilhaNode(row, column);
+        return kind != Kind.TRILHA || TrilhaRules.isNode(row, column);
     }
 
     /**
@@ -109,7 +109,9 @@ public final class SwingGameSession {
         if (selectedRow < 0 || !isPlayable(row, column)) return false;
         if (kind == Kind.LINE) return line.isLegalDestination(selectedRow, selectedColumn, row, column);
         if (kind == Kind.TRILHA && (trilha.isPlacing() || trilha.isCapturePending())) return false;
-        return board.isLegalMove(selectedRow, selectedColumn, row, column);
+        return kind == Kind.XIANGQI
+                ? xiangqi.isLegalDestination(selectedRow, selectedColumn, row, column)
+                : trilha.isLegalDestination(selectedRow, selectedColumn, row, column);
     }
 
     /**
@@ -127,7 +129,7 @@ public final class SwingGameSession {
     public boolean isOver() {
         if (kind == Kind.LINE) return line.isOver();
         if (kind == Kind.TRILHA) return trilha.isOver();
-        return xiangqiStatus() != null;
+        return xiangqi.isGameOver();
     }
 
     /**
@@ -146,7 +148,7 @@ public final class SwingGameSession {
     public String status() {
         if (kind == Kind.LINE) return line.status();
         if (kind == Kind.TRILHA) return trilha.status();
-        String terminal = xiangqiStatus();
+        String terminal = xiangqi.status();
         return terminal != null ? terminal : "Turno — " + currentPlayer() + ". Selecione uma peca.";
     }
 
@@ -196,7 +198,7 @@ public final class SwingGameSession {
      * Interpreta a selecao de peca e o destino clicado no Xiangqi.
      */
     private String clickXiangqi(int row, int column) {
-        if (xiangqiStatus() != null) return "A partida ja terminou.";
+        if (xiangqi.isGameOver()) return "A partida ja terminou.";
         Piece clicked = board.getPiece(row, column);
         if (selectedRow < 0) {
             if (clicked == null) return "Selecione uma casa que contenha uma peca.";
@@ -254,27 +256,6 @@ public final class SwingGameSession {
             return "Jogada realizada.";
         }
         return error;
-    }
-
-    /**
-     * Calcula mensagens de termino especificas do Xiangqi.
-     */
-    private String xiangqiStatus() {
-        if (config.turn.timeLimitSeconds > 0 && xiangqi.getTime() <= 0) return "VITORIA: adversario por tempo.";
-        if ("ONLY_DEFENSIVE_PIECES_REMAIN".equals(config.rules.drawCondition.type) && board.hasOnlyDefensivePiecesRemaining())
-            return "EMPATE: restam apenas pecas defensivas.";
-        if ("CHECKMATE_OR_NO_LEGAL_MOVE".equals(config.rules.winCondition.type)
-                && !board.hasAnyLegalMove(xiangqi.getTurn().getColor())) {
-            String loser = xiangqi.getTurn().getPlayerName();
-            String winner = xiangqi.getTurn().getPlayerCode() == players[0].getPlayerCode()
-                    ? players[1].getPlayerName() : players[0].getPlayerName();
-            if (RuleSet.isPlayerInCheck(xiangqi.getTurn().getColor(), board))
-                return "XEQUE-MATE: " + loser + " esta em xeque e nao possui movimentos legais. "
-                        + winner + " venceu a partida.";
-            return "AFOGAMENTO: " + loser + " nao esta em xeque, mas nao possui movimentos legais. "
-                    + winner + " venceu a partida.";
-        }
-        return null;
     }
 
     /**

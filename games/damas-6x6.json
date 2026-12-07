@@ -4,8 +4,8 @@
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
   "players": { "count": 2, "symbols": ["P", "B"] },
   "pieces": [
-    { "name": "PedraPreta", "symbol": "P", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1" },
-    { "name": "PedraBranca", "symbol": "B", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1" }
+    { "name": "PedraPreta", "symbol": "P", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1", "promotion": { "symbol": "D", "movementRule": "DIAGONAL" } },
+    { "name": "PedraBranca", "symbol": "B", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1", "promotion": { "symbol": "D", "movementRule": "DIAGONAL" } }
   ],
   "initialPosition": [
     { "piece": "PedraPreta", "player": "P", "row": 0, "column": 1 },

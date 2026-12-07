@@ -3,14 +3,12 @@ package pieces;
 import rules.movement.MovementRuleRegistry;
 import table.Board;
 import table.Player;
-import table.RuleSet;
 
 /**
  * Representacao base de uma peca, seu dono, posicao, simbolo e movimento.
  */
 public class Piece {
     protected String pieceName;
-    protected RuleSet restriction;
     protected Player playerPiece; 
     protected int coordinateX;
     protected int coordinateY;
@@ -34,16 +32,15 @@ public class Piece {
     /**
      * Cria a peca base com dono, posicao, simbolo e regras associadas.
      */
-    public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY) {
-        this(pieceName, rules, playerPiece, coordinateX, coordinateY, null);
+    public Piece(String pieceName, Player playerPiece, int coordinateX, int coordinateY) {
+        this(pieceName, playerPiece, coordinateX, coordinateY, null);
     }
 
     /**
      * Cria a peca base com dono, posicao, simbolo e regras associadas.
      */
-    public Piece(String pieceName, RuleSet rules, Player playerPiece, int coordinateX, int coordinateY, String movementRule) {
+    public Piece(String pieceName, Player playerPiece, int coordinateX, int coordinateY, String movementRule) {
         this.pieceName = pieceName;
-        this.restriction = rules;
         this.playerPiece = playerPiece;
         this.coordinateX = coordinateX;
         this.coordinateY = coordinateY;
@@ -54,10 +51,17 @@ public class Piece {
      * Consulta a regra de movimento sem alterar o tabuleiro.
      */
     public boolean moveTo(int x, int y, Board gameBoard) {
-        if (movementRule == null || !MovementRuleRegistry.allows(movementRule, this, x, y, gameBoard)) return false;
+        if (!canMoveTo(x, y, gameBoard)) return false;
         this.coordinateX = x;
         this.coordinateY = y;
         return true;
+    }
+
+    /**
+     * Consulta a estrategia de movimento sem alterar a posicao.
+     */
+    public boolean canMoveTo(int x, int y, Board gameBoard) {
+        return movementRule != null && MovementRuleRegistry.allows(movementRule, this, x, y, gameBoard);
     }
 
     /**
@@ -74,6 +78,12 @@ public class Piece {
     public void setCoordinates(int x, int y) {
         this.coordinateX = x;
         this.coordinateY = y;
+    }
+
+    /** Atualiza simbolo e movimento quando uma peca e promovida. */
+    public void promote(String symbol, String promotedMovementRule) {
+        this.pieceName = symbol;
+        this.movementRule = promotedMovementRule;
     }
     /**
      * Retorna a linha atual da peca.
@@ -95,10 +105,7 @@ public class Piece {
      */
     public String getPlainSymbol() { return this.pieceName; }
 
-    /**
-     * Retorna as regras associadas a peca.
-     */
-    public RuleSet getRestriction() { return this.restriction; }
+    public String getMovementRule() { return movementRule; }
     
     /**
      * Retorna o simbolo colorido para exibicao no terminal.

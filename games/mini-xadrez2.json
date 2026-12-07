@@ -1,0 +1,38 @@
+{
+  "game": "Mini Xadrez",
+  "board": { "rows": 5, "columns": 5 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["P", "B"] },
+  "pieces": [
+    { "name": "ReiP", "symbol": "R", "quantity": 1, "perPlayer": false, "movementRule": "KING_1" },
+    { "name": "TorreP", "symbol": "TP", "quantity": 1, "perPlayer": false, "movementRule": "ORTHOGONAL" },
+    { "name": "BispoP", "symbol": "BP", "quantity": 1, "perPlayer": false, "movementRule": "DIAGONAL" },
+    { "name": "PeaoP", "symbol": "PP", "quantity": 3, "perPlayer": false, "movementRule": "FORWARD_1", "captureMovementRule": "FORWARD_DIAGONAL_1" },
+    { "name": "ReiB", "symbol": "R", "quantity": 1, "perPlayer": false, "movementRule": "KING_1" },
+    { "name": "TorreB", "symbol": "TB", "quantity": 1, "perPlayer": false, "movementRule": "ORTHOGONAL" },
+    { "name": "BispoB", "symbol": "BB", "quantity": 1, "perPlayer": false, "movementRule": "DIAGONAL" },
+    { "name": "PeaoB", "symbol": "PB", "quantity": 3, "perPlayer": false, "movementRule": "FORWARD_1", "captureMovementRule": "FORWARD_DIAGONAL_1" }
+  ],
+  "initialPosition": [
+    { "piece": "TorreP", "player": "P", "row": 0, "column": 0 },
+    { "piece": "ReiP", "player": "P", "row": 0, "column": 2 },
+    { "piece": "BispoP", "player": "P", "row": 0, "column": 4 },
+    { "piece": "PeaoP", "player": "P", "row": 1, "column": 1 },
+    { "piece": "PeaoP", "player": "P", "row": 1, "column": 2 },
+    { "piece": "PeaoP", "player": "P", "row": 1, "column": 3 },
+    { "piece": "PeaoB", "player": "B", "row": 3, "column": 1 },
+    { "piece": "PeaoB", "player": "B", "row": 3, "column": 2 },
+    { "piece": "PeaoB", "player": "B", "row": 3, "column": 3 },
+    { "piece": "TorreB", "player": "B", "row": 4, "column": 0 },
+    { "piece": "ReiB", "player": "B", "row": 4, "column": 2 },
+    { "piece": "BispoB", "player": "B", "row": 4, "column": 4 }
+  ],
+  "turn": { "firstPlayer": "B", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "FIXED",
+    "movementRule": ["KING_1", "ORTHOGONAL", "DIAGONAL", "FORWARD_1"],
+    "captureRule": ["OPPONENT_ONLY"],
+    "winCondition": { "type": "CHECKMATE_OR_NO_LEGAL_MOVE" },
+    "drawCondition": { "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD", "turns": 25 }
+  }
+}

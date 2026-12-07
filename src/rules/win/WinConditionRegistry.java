@@ -45,7 +45,12 @@ public final class WinConditionRegistry {
     }
 
     public static boolean supports(String id) {
-        return id != null && CONDITIONS.containsKey(id.toUpperCase(Locale.ROOT));
+        if (id == null) return false;
+        String key = id.toUpperCase(Locale.ROOT);
+        // O motor generico avalia a falta de lances depois de alternar o turno.
+        return key.equals("OPPONENT_HAS_NO_LEGAL_MOVE")
+                || key.equals("CHECKMATE_OR_NO_LEGAL_MOVE")
+                || CONDITIONS.containsKey(key);
     }
 
     public static boolean isSatisfied(String id, Board board, Player player, int parameter) {

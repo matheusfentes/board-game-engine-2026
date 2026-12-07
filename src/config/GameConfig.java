@@ -127,11 +127,33 @@ public class GameConfig {
             validarInitialPosition();
         }
 
+        if ("CHECKMATE_OR_NO_LEGAL_MOVE".equalsIgnoreCase(rules.winCondition.type)
+                && (!"FIXED".equals(rules.placement) || initialPosition == null || initialPosition.isEmpty())) {
+            throw invalid("CHECKMATE_OR_NO_LEGAL_MOVE exige placement FIXED e initialPosition");
+        }
+
         if (pieces != null) {
             for (int i = 0; i < pieces.size(); i++) {
                 PieceConfig piece = pieces.get(i);
                 if (piece.movementRule != null && !MovementRuleRegistry.supports(piece.movementRule)) {
                     throw invalid("Regra de movimento '" + piece.movementRule + "' nao suportada em pieces[" + i + "]");
+                }
+                if (piece.captureMovementRule != null && !MovementRuleRegistry.supports(piece.captureMovementRule)) {
+                    throw invalid("Regra de movimento de captura '" + piece.captureMovementRule + "' nao suportada em pieces[" + i + "]");
+                }
+                if (piece.captureRule != null) {
+                    RulesConfig.validateRuleList(piece.captureRule, "pieces[" + i + "].captureRule");
+                }
+                if (piece.promotion != null) {
+                    required(piece.promotion.symbol, "pieces[" + i + "].promotion.symbol");
+                    required(piece.promotion.movementRule, "pieces[" + i + "].promotion.movementRule");
+                    if (!MovementRuleRegistry.supports(piece.promotion.movementRule))
+                        throw invalid("Regra de movimento de promocao nao suportada: " + piece.promotion.movementRule);
+                    if (piece.promotion.captureMovementRule != null
+                            && !MovementRuleRegistry.supports(piece.promotion.captureMovementRule))
+                        throw invalid("Regra de captura da promocao nao suportada: " + piece.promotion.captureMovementRule);
+                    if (piece.promotion.captureRule != null)
+                        RulesConfig.validateRuleList(piece.promotion.captureRule, "pieces[" + i + "].promotion.captureRule");
                 }
             }
         }
@@ -255,6 +277,12 @@ public class GameConfig {
         public String name;
         public String symbol;
         public String movementRule;
+        /** Regra de geometria usada apenas para capturar; quando ausente, usa movementRule. */
+        public String captureMovementRule;
+        /** Regras de captura desta peca; quando ausente, usa rules.captureRule. */
+        public List<String> captureRule;
+        /** Configuracao opcional para promover ao chegar a linha inicial do adversario. */
+        public PromotionConfig promotion;
         public int quantity;
         public boolean perPlayer;
 
@@ -264,8 +292,17 @@ public class GameConfig {
                 throw invalid("pieces[" + i + "].symbol nao pode ser vazio");
             if (movementRule != null && movementRule.trim().isEmpty())
                 throw invalid("pieces[" + i + "].movementRule nao pode ser vazio");
+            if (captureMovementRule != null && captureMovementRule.trim().isEmpty())
+                throw invalid("pieces[" + i + "].captureMovementRule nao pode ser vazio");
             if (quantity < 1) throw invalid("pieces[" + i + "].quantity deve ser positivo");
         }
+    }
+
+    public static class PromotionConfig {
+        public String symbol;
+        public String movementRule;
+        public String captureMovementRule;
+        public List<String> captureRule;
     }
 
     public static class TurnConfig {
@@ -333,6 +370,16 @@ public class GameConfig {
                 required(values.get(i), field + "[" + i + "]");
                 if (!supported.contains(values.get(i))) throw invalid(field + " nao suportada: " + values.get(i));
                 if (!seen.add(values.get(i))) throw invalid(field + " contem regra duplicada: " + values.get(i));
+            }
+        }
+
+        private static void validateRuleList(List<String> values, String field) {
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < values.size(); i++) {
+                String rule = values.get(i);
+                required(rule, field + "[" + i + "]");
+                if (!CaptureRuleRegistry.supports(rule)) throw invalid(field + " nao suportada: " + rule);
+                if (!seen.add(rule.toUpperCase(Locale.ROOT))) throw invalid(field + " contem regra duplicada: " + rule);
             }
         }
     }

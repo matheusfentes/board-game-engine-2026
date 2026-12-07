@@ -1,52 +1,112 @@
-# Motor Genérico de Jogos de Tabuleiro (Java)
+# Board Game Engine
 
-Engine orientada a objetos para execução de jogos de tabuleiro configuráveis via JSON, com interface gráfica em Swing e modo terminal. A arquitetura separa o núcleo de validação de estado e regras atômicas polimórficas (registries) das definições declarativas de cada jogo.
+Engine de jogos de tabuleiro em Java 17+, configurável por JSON. Inclui modo terminal, interface gráfica Swing e regras registradas para jogos de alinhamento, movimentação e captura.
 
-## Arquitetura do Projeto
+O JSON combina comportamentos já implementados; regras ou algoritmos novos ainda precisam ser registrados no código Java. Consulte [docs/opcoes-json.md](docs/opcoes-json.md) para os campos e identificadores suportados.
 
-* `src/base/` — Contratos e motores de jogo (`Game`, `LineGame`, `XiangqiGame`, `TrilhaGame`).
-* `src/config/` — Carregamento, validação e catálogo dinâmico de arquivos JSON (`GameLoader`, `GameConfig`, `GameCatalog`).
-* `src/controller/` — Gerenciamento de sessão e ponte entre regras e UI (`GameManagement`, `SwingGameSession`, `TrilhaSession`).
-* `src/engine/` — Ponto de entrada da aplicação em modo texto (`Engine`).
-* `src/pieces/` — Hierarquia de peças e fábrica polimórfica (`Piece`, `PieceFactoryRegistry` e peças específicas do Xiangqi).
-* `src/rules/` — Registries extensíveis de movimento (`MovementRuleRegistry`), captura (`CaptureRuleRegistry`), condição de vitória (`WinConditionRegistry`) e empate (`DrawConditionRegistry`).
-* `src/table/` — Representação matricial do tabuleiro, coordenadas e verificação de regras (`Board`, `RuleSet`, `Coordinates`, `Player`, `BoardPrinter`).
-* `src/ui/` — Interface gráfica desktop (`SwingBoardApp`).
-* `games/` — Arquivos JSON dos jogos configurados.
-* `docs/opcoes-json.md` — Guia de referência dos identificadores suportados no JSON.
+## Requisitos
 
-## Jogos Disponíveis (`games/`)
+- JDK 17 ou superior (`java` e `javac` no `PATH`).
+- O Gson 2.11.0 já está incluído em `lib/gson-2.11.0.jar`; Maven não é necessário para compilar.
+- Bash em Linux/macOS para os comandos Bash, ou PowerShell no Windows.
 
-* `jogo-da-velha.json` — Alinhamento 3x3 tradicional (`ALIGNMENT`).
-* `conecte-4.json` — Queda por coluna em grade 6x7 (`DROP`, `CONNECT_N`).
-* `gomoku.json` — Alinhamento de 5 peças em grade 15x15.
-* `trilha.json` — Fase de colocação, movimentação adjacente, voo com 3 peças e formação de moinhos.
-* `xiangqi.json` — Xadrez Chinês completo com palácio, rio, canhão com tela, xeque e xeque-mate.
-* `breakthrough.json` — Avanço direcional com vitória por eliminação ou bloqueio.
-* `damas-6x6.json` — Tabuleiro 6x6 com movimento diagonal frontal (`FORWARD_DIAGONAL_1`), captura múltipla em cadeia (`JUMP_OVER_CHAIN`) e vitória por eliminação ou bloqueio.
-* `mini-xadrez.json` — Tabuleiro 5x5 com peças heterogêneas (`KING_1`, `ORTHOGONAL`, `DIAGONAL`, `FORWARD_1`) e vitória por regicídio (`CAPTURE_ROYAL`).
+Execute os comandos abaixo a partir da raiz do repositório.
 
-## Regras Polimórficas Suportadas no JSON
+## Compilar
 
-* **Movimento (`movementRule`)** — `ANY_EMPTY`, `ADJACENT`, `ORTHOGONAL`, `ORTHOGONAL_1`, `DIAGONAL`, `DIAGONAL_1`, `KING_1`, `FORWARD_1`, `FORWARD_DIAGONAL_1`, `FLY_WITH_3_PIECES`, `GENERAL_MUST_STAY_SAFE`.
-* **Captura (`captureRule`)** — `NONE`, `OPPONENT_ONLY`, `JUMP_OVER`, `JUMP_OVER_CHAIN`, `CANNON_REQUIRES_ONE_SCREEN`.
-* **Vitória (`winCondition`)** — `ALIGNMENT`, `CONNECT_N`, `ELIMINATION`, `CAPTURE_ROYAL`, `CHECKMATE_OR_STALEMATE`, `REDUCE_OPPONENT_TO_2_OR_BLOCK`.
-* **Empate (`drawCondition`)** — `BOARD_FULL`, `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD`, `INSUFFICIENT_ATTACKING_PIECES`.
-
-## Como Compilar e Executar
-
-O projeto utiliza a biblioteca `Gson` para desserialização dos arquivos JSON. Localize o `.jar` do Gson no diretório `lib/` ou no cache local do Maven (`~/.m2`) e compile para a pasta `out/`.
-
-### Interface Gráfica (Swing)
+### Bash (Linux/macOS)
 
 ```bash
-GSON_JAR=$(find lib ~/.m2/repository/com/google/code/gson/gson -name "*.jar" 2>/dev/null | head -n 1) && rm -rf out && mkdir out && javac -encoding UTF-8 -cp "$GSON_JAR" -d out $(find src -name "*.java") && java -cp "out:$GSON_JAR" ui.SwingBoardApp
-
+set -eu
+GSON_JAR="lib/gson-2.11.0.jar"
+test -f "$GSON_JAR"
+rm -rf out
+mkdir -p out
+find src -type f -name '*.java' -print0 |
+  xargs -0 javac --release 17 -encoding UTF-8 -cp "$GSON_JAR" -d out
 ```
 
-### Modo Terminal (CLI)
+### PowerShell (Windows)
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$GsonJar = (Resolve-Path '.\lib\gson-2.11.0.jar').Path
+$Sources = @(Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+if ($Sources.Count -eq 0) { throw 'Nenhum arquivo Java encontrado em src.' }
+if (Test-Path .\out) { Remove-Item .\out -Recurse -Force }
+New-Item -ItemType Directory -Path .\out | Out-Null
+& javac --release 17 -encoding UTF-8 -cp $GsonJar -d .\out $Sources
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o projeto.' }
+```
+
+Os comandos removem e recriam apenas a pasta `out`, evitando que classes antigas sejam executadas.
+
+## Executar
+
+### Bash (Linux/macOS)
 
 ```bash
-GSON_JAR=$(find lib ~/.m2/repository/com/google/code/gson/gson -name "*.jar" 2>/dev/null | head -n 1) && rm -rf out && mkdir out && javac -encoding UTF-8 -cp "$GSON_JAR" -d out $(find src -name "*.java") && java -cp "out:$GSON_JAR" engine.Engine
+# Menu de jogos no terminal
+java -cp "out:lib/gson-2.11.0.jar" Main
 
+# Abrir um jogo diretamente no terminal
+java -cp "out:lib/gson-2.11.0.jar" Main games/xiangqi.json
+
+# Abrir a interface gráfica
+java -cp "out:lib/gson-2.11.0.jar" Main --gui
 ```
+
+### PowerShell (Windows)
+
+Execute na mesma janela em que compilou, para reutilizar `$GsonJar`:
+
+```powershell
+# Menu de jogos no terminal
+java -cp ".\out;$GsonJar" Main
+
+# Abrir um jogo diretamente no terminal
+java -cp ".\out;$GsonJar" Main .\games\xiangqi.json
+
+# Abrir a interface gráfica
+java -cp ".\out;$GsonJar" Main --gui
+```
+
+Para iniciar a GUI diretamente, também é possível executar `java -cp ".\out;$GsonJar" ui.SwingBoardApp`.
+
+## Jogos incluídos
+
+Os arquivos JSON em `games/` são detectados pelo menu:
+
+| Arquivo | Descrição |
+|---|---|
+| `jogo-da-velha.json` | Alinhamento em grade 3×3. |
+| `connect-four.json` | Connect Four com queda por coluna. |
+| `mini-connect.json` | Variante compacta de alinhamento com queda. |
+| `line-connect-4x6.json` | Alinhamento em grade 4×6. |
+| `damas-6x6.json` | Damas em grade 6×6, com captura em cadeia e promoção configurada. |
+| `mini-xadrez.json`, `mini-xadrez2.json` | Variantes de xadrez em grade 5×5 com movimentos e objetivos configurados. |
+| `xadrez-8x8.json` | Exemplo de configuração de jogo em grade 8×8. |
+| `trilha.json`, `trilha-captura-livre.json` | Trilha com proteção de peças variável por configuração. |
+| `xiangqi.json` | Xiangqi com palácio, rio, canhão, segurança do General e xeque-mate. |
+
+## Organização do código
+
+| Pacote | Responsabilidade |
+|---|---|
+| `config` | Desserialização, validação e catálogo de arquivos JSON. |
+| `engine`, `base` | Registro de fábricas e motores de partida. |
+| `table`, `pieces` | Estado genérico do tabuleiro, jogadores, coordenadas e peças. |
+| `rules` | Regras específicas da Trilha e do Xiangqi, geometria compartilhada e estratégias registradas. |
+| `controller` | Estado da partida e integração dos controladores com a GUI. |
+| `ui` | Interface Swing e menu do terminal. |
+| `exception` | Exceções de configuração e posição inválidas. |
+
+`table.Board` mantém apenas as casas e os participantes; as regras ficam em `TrilhaRules`, `XiangqiRules` e nos registries. `base.LineGame` é o adaptador de terminal para jogos genéricos em grade. `controller.AbstractGameSession` reúne o estado compartilhado de tabuleiro, participantes e turno; `LineGameSession` coordena turnos e resultados, e `LineGameMoveService` coordena as jogadas delegando perfis de peças e segurança do Rei a serviços próprios. `TrilhaSession` coordena a partida delegando fases a `TrilhaPhase` e resultados a `TrilhaOutcome`. `XiangqiManagement` coordena turnos e relógio do Xiangqi. Os controladores são compartilhados entre terminal e GUI, enquanto a entrada e a apresentação ficam nos adaptadores.
+
+## Documentação e estado do projeto
+
+- [Tutorial e opções de configuração JSON](docs/opcoes-json.md)
+- [Diagrama geral da Engine](docs/diagramas/diagramas.md)
+- [Diagramas anteriores do Xiangqi](docs/diagramas/)
+
+O diagrama geral é uma visão resumida das classes principais; os PDFs antigos continuam focados no Xiangqi. Também não há uma suíte de testes automatizados configurada no repositório. Antes da entrega, compile o projeto e demonstre ao menos uma partida por interface e um JSON variante.

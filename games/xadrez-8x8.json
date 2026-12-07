@@ -1,0 +1,72 @@
+{
+  "game": "Xadrez 8x8 (regras disponíveis)",
+  "board": { "rows": 8, "columns": 8 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["P", "B"] },
+  "pieces": [
+    { "name": "Rei", "symbol": "R", "quantity": 1, "perPlayer": true, "movementRule": "KING_1" },
+    { "name": "Dama", "symbol": "D", "quantity": 1, "perPlayer": true, "movementRule": "DIAGONAL" },
+    { "name": "Torre", "symbol": "T", "quantity": 2, "perPlayer": true, "movementRule": "ORTHOGONAL" },
+    { "name": "Bispo", "symbol": "B", "quantity": 2, "perPlayer": true, "movementRule": "DIAGONAL" },
+    { "name": "Cavalo", "symbol": "C", "quantity": 2, "perPlayer": true, "movementRule": "L_SHAPE" },
+    {
+      "name": "Peao",
+      "symbol": "P",
+      "quantity": 8,
+      "perPlayer": true,
+      "movementRule": "FORWARD_1",
+      "captureMovementRule": "FORWARD_DIAGONAL_1",
+      "promotion": { "symbol": "D", "movementRule": "DIAGONAL" }
+    }
+  ],
+  "initialPosition": [
+    { "piece": "Torre", "player": "P", "row": 0, "column": 0 },
+    { "piece": "Cavalo", "player": "P", "row": 0, "column": 1 },
+    { "piece": "Bispo", "player": "P", "row": 0, "column": 2 },
+    { "piece": "Dama", "player": "P", "row": 0, "column": 3 },
+    { "piece": "Rei", "player": "P", "row": 0, "column": 4 },
+    { "piece": "Bispo", "player": "P", "row": 0, "column": 5 },
+    { "piece": "Cavalo", "player": "P", "row": 0, "column": 6 },
+    { "piece": "Torre", "player": "P", "row": 0, "column": 7 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 0 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 1 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 2 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 3 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 4 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 5 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 6 },
+    { "piece": "Peao", "player": "P", "row": 1, "column": 7 },
+
+    { "piece": "Peao", "player": "B", "row": 6, "column": 0 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 1 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 2 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 3 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 4 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 5 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 6 },
+    { "piece": "Peao", "player": "B", "row": 6, "column": 7 },
+    { "piece": "Torre", "player": "B", "row": 7, "column": 0 },
+    { "piece": "Cavalo", "player": "B", "row": 7, "column": 1 },
+    { "piece": "Bispo", "player": "B", "row": 7, "column": 2 },
+    { "piece": "Dama", "player": "B", "row": 7, "column": 3 },
+    { "piece": "Rei", "player": "B", "row": 7, "column": 4 },
+    { "piece": "Bispo", "player": "B", "row": 7, "column": 5 },
+    { "piece": "Cavalo", "player": "B", "row": 7, "column": 6 },
+    { "piece": "Torre", "player": "B", "row": 7, "column": 7 }
+  ],
+  "turn": { "firstPlayer": "P", "order": "ALTERNATING", "timeLimitSeconds": 10 },
+  "rules": {
+    "placement": "FIXED",
+    "movementRule": [
+      "KING_1",
+      "DIAGONAL",
+      "ORTHOGONAL",
+      "L_SHAPE",
+      "FORWARD_1",
+      "FORWARD_DIAGONAL_1"
+    ],
+    "captureRule": ["OPPONENT_ONLY"],
+    "winCondition": { "type": "CHECKMATE_OR_NO_LEGAL_MOVE" },
+    "drawCondition": { "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD", "turns": 100 }
+  }
+}

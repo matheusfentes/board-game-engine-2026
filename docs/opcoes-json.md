@@ -154,8 +154,12 @@ Neste exemplo:
 
 - `placement`: `EMPTY_POSITION`, `DROP` ou `FIXED`.
 - `movementRule`: `PLACE_ANY_EMPTY` (com `EMPTY_POSITION`), `DROP` (com `DROP`), ou regras de deslocamento para `FIXED`: `ORTHOGONAL_1`, `DIAGONAL_1`, `KING_1` (1 casa em qualquer direcao), `FORWARD_1` (1 casa para frente conforme o jogador), `FORWARD_DIAGONAL_1` (1 casa na diagonal frontal), `ORTHOGONAL` (linha reta livre) e `DIAGONAL` (diagonal livre).
-- `captureRule`: `NONE`, `OPPONENT_ONLY` (captura por substituicao na casa de destino), `JUMP_OVER` (captura saltando peca adversaria) ou `JUMP_OVER_CHAIN` (captura por salto com continuidade obrigatoria no mesmo turno caso haja outro salto possivel).
-- `winCondition`: `CONNECT_N` ou `ALIGNMENT` (quantidade inteira de 2 ate a maior dimensao), `ELIMINATION` (quantidade minima de pecas restantes do adversario, >= 0) ou `CAPTURE_ROYAL` (vence ao capturar todas as pecas adversarias cujo simbolo comeca com `R`). Em jogos `FIXED`, deixar o adversario sem lances legais tambem encerra a partida com vitoria.
+- `pieces[].captureMovementRule`: regra de geometria opcional usada para capturas e ataques. Por exemplo, um peao pode andar com `movementRule: "FORWARD_1"` e capturar com `captureMovementRule: "FORWARD_DIAGONAL_1"`.
+- `pieces[].promotion`: promocao opcional ao chegar a linha inicial do adversario. Defina `symbol` e `movementRule` para a peca promovida; `captureRule` e `captureMovementRule` tambem podem ser substituidas. Se as regras de captura forem omitidas, a peca promovida conserva as regras originais.
+- `captureRule`: regra global de captura. Cada definicao em `pieces` pode declarar seu proprio `captureRule`; quando presente, essa lista substitui a global para aquela peca. No `LineGame`, sao aceitas `NONE`, `OPPONENT_ONLY` (captura por substituicao na casa de destino), `JUMP_OVER`, `JUMP_OVER_CHAIN` e `CANNON_REQUIRES_ONE_SCREEN` (captura ortogonal com exatamente uma peca entre atacante e alvo). A regra de canhao tambem permite a captura mesmo quando o movimento ortogonal comum considera o caminho bloqueado.
+- `winCondition`: `CONNECT_N` ou `ALIGNMENT` (quantidade inteira de 2 ate a maior dimensao), `ELIMINATION` (quantidade minima de pecas restantes do adversario, >= 0), `CAPTURE_ROYAL` (vence ao capturar todas as pecas adversarias cujo simbolo comeca com `R`), `OPPONENT_HAS_NO_LEGAL_MOVE` (vence quando o adversario nao tem lance geometrico legal) ou `CHECKMATE_OR_NO_LEGAL_MOVE` (marca as pecas com simbolo iniciado por `R` como Reis, impede movimentos que deixem o proprio Rei sob ataque e vence quando o adversario nao tem resposta legal; se estiver sob ataque, anuncia xeque-mate).
+
+`CHECKMATE_OR_NO_LEGAL_MOVE` exige `placement: "FIXED"` e posicoes iniciais. Quando cada jogador tem uma peca Rei (`symbol` iniciado por `R`), o motor aplica xeque e xeque-mate. Se faltar um Rei, a condicao continua valida e funciona como vitoria por falta de lances legais. O ataque segue as regras de movimento e captura do JSON; o motor nao infere movimentos especiais, como captura diagonal de peao.
 - `drawCondition`: `BOARD_FULL`, `NO_CAPTURE_FOR_TURNS_AT_THRESHOLD` (com `turns` positivo) ou `NONE`.
 
 ### Regras de captura da Trilha
@@ -177,10 +181,12 @@ O Xiangqi exige uma definicao por tipo em `pieces`: `General`, `Guard`, `Elephan
 | `DIAGONAL_1_IN_PALACE` | Uma casa na diagonal, dentro do palacio. |
 | `DIAGONAL_2_ON_HOME_SIDE` | Duas casas na diagonal, no lado de origem e com o ponto intermediario livre. |
 | `L_SHAPE` | Movimento em L, com a casa intermediaria da perna longa livre. |
-| `ORTHOGONAL` | Qualquer distancia horizontal ou vertical; `PATH_MUST_BE_CLEAR` aplica o bloqueio do caminho. |
+| `ORTHOGONAL` | Qualquer distancia horizontal ou vertical, com o caminho bloqueado por qualquer peca intermediaria. |
 | `FORWARD_1_SIDEWAYS_AFTER_RIVER` | Um passo para frente; depois de cruzar o rio, tambem um passo para os lados. |
 
 A captura normal usa `OPPONENT_ONLY`. `CANNON_REQUIRES_ONE_SCREEN` habilita a captura do canhao com exatamente uma peca entre ele e o alvo. As regras globais `PATH_MUST_BE_CLEAR` e `GENERAL_MUST_STAY_SAFE` sao obrigatorias na configuracao atual. O JSON pode alterar as estrategias registradas, mas nao pode inventar uma estrategia ou um tipo de peca novo.
+
+Em jogos genericos, regras especiais podem ser atribuidas somente a uma definicao de peca. Por exemplo, para uma peca ortogonal que captura como canhao, use `"captureRule": ["CANNON_REQUIRES_ONE_SCREEN"]` dentro da definicao em `pieces`; as outras pecas continuam usando a regra global. Essa regra especial verifica alinhamento, alvo adversario e a quantidade de pecas intermediarias, sem depender do nome da peca.
 
 ## Abrir e testar a configuracao
 

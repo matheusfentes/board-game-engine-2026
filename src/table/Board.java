@@ -1,159 +1,51 @@
 package table;
-import pieces.*;
-import config.GameConfig;
-import java.util.function.Predicate;
+
+import pieces.Piece;
 
 /**
- * Mantem o tabuleiro e oferece operacoes de consulta e alteracao validadas.
+ * Guarda o estado das casas e oferece operacoes basicas de consulta e mutacao.
  */
 public class Board {
-    private int boardSizeLine;
-    private int boardSizeCol;
-    private Piece[][] board;
-    private Player player1;
-    private Player player2;
-    private RuleSet restriction;
-    private GameConfig config;
+    private final int boardSizeLine;
+    private final int boardSizeCol;
+    private final Piece[][] board;
+    private final Player player1;
+    private final Player player2;
 
     /**
-     * Cria o tabuleiro e distribui as pecas descritas na configuracao.
+     * Cria um tabuleiro vazio com dimensoes e participantes definidos.
      */
-    public Board(Player player1, Player player2, RuleSet restriction, GameConfig config) {
-        this.config = config;
-        this.boardSizeLine = config.board.rows;
-        this.boardSizeCol = config.board.columns;
-        this.board = new Piece[this.boardSizeLine][this.boardSizeCol];
+    public Board(Player player1, Player player2, int rows, int columns) {
+        if (rows <= 0 || columns <= 0) throw new IllegalArgumentException("As dimensoes do tabuleiro devem ser positivas.");
+        this.boardSizeLine = rows;
+        this.boardSizeCol = columns;
+        this.board = new Piece[rows][columns];
         this.player1 = player1;
         this.player2 = player2;
-        this.restriction = restriction;
-        initializeBoard();
+    }
+
+    public boolean isInsideBoard(int row, int column) {
+        return row >= 0 && row < boardSizeLine && column >= 0 && column < boardSizeCol;
     }
 
     /**
-     * Cria a matriz do tabuleiro e aplica as posicoes iniciais configuradas.
+     * Move uma peca entre casas; validacoes de jogada pertencem as regras do jogo.
      */
-    private void initializeBoard() {
-        if ("Trilha".equalsIgnoreCase(config.game) || config.initialPosition == null) return;
-        for (GameConfig.PlacementConfig placement : config.initialPosition) {
-            Player owner = placement.player.equalsIgnoreCase(player1.getColor()) ? player1 : player2;
-            GameConfig.PieceConfig type = config.pieces.stream()
-                .filter(p -> p.name.equalsIgnoreCase(placement.piece)).findFirst().orElseThrow();
-            Piece piece = createPiece(type, owner, placement.row, placement.column);
-            board[placement.row][placement.column] = piece;
-        }
-    }
-
-   private Piece createPiece(GameConfig.PieceConfig p, Player owner, int row, int column) {
-        if (!"Xiangqi".equalsIgnoreCase(config.game) && !PieceFactoryRegistry.supports(p.name)) {
-            String symbol = (p.symbol != null && !p.symbol.isBlank()) ? p.symbol : owner.getColor();
-            return new Piece(symbol, restriction, owner, row, column, p.movementRule);
-        }
-        return PieceFactoryRegistry.create(p.name, p.symbol, restriction, owner, row, column, p.movementRule);
-    }
-
-    /**
-     * Verifica se a posicao esta dentro dos limites do tabuleiro.
-     */
-    public boolean isInsideBoard(int x, int y) {
-        return x >= 0 && x < this.boardSizeLine && y >= 0 && y < this.boardSizeCol;
-    }
-
-    /**
-     * Valida as regras e move uma peca entre duas posicoes.
-     */
-    public boolean movePiece(int originX, int originY, int destinationX, int destinationY) {
-        if (!isLegalMove(originX, originY, destinationX, destinationY)) {
-            return false;
-        }
-
-        Piece piece = this.board[originX][originY];
-        Piece destinationPiece = this.board[destinationX][destinationY];
-        this.board[destinationX][destinationY] = piece;
-        this.board[originX][originY] = null;
-        piece.setCoordinates(destinationX, destinationY);
-        if (destinationPiece != null) {
-            destinationPiece.capturedPiece();
-        }
+    public boolean movePiece(int originRow, int originColumn, int destinationRow, int destinationColumn) {
+        if (!isInsideBoard(originRow, originColumn) || !isInsideBoard(destinationRow, destinationColumn)
+                || (originRow == destinationRow && originColumn == destinationColumn)) return false;
+        Piece moving = board[originRow][originColumn];
+        if (moving == null) return false;
+        Piece captured = board[destinationRow][destinationColumn];
+        board[originRow][originColumn] = null;
+        board[destinationRow][destinationColumn] = moving;
+        moving.setCoordinates(destinationRow, destinationColumn);
+        if (captured != null) captured.capturedPiece();
         return true;
     }
 
     /**
-     * Verifica limites, ocupacao, movimento e captura para uma jogada.
-     */
-    public boolean isLegalMove(int originX, int originY, int destinationX, int destinationY) {
-        if (!isInsideBoard(originX, originY) || !isInsideBoard(destinationX, destinationY)
-                || (originX == destinationX && originY == destinationY)) {
-            return false;
-        }
-        Piece piece = this.board[originX][originY];
-        Piece destinationPiece = this.board[destinationX][destinationY];
-        if ("Trilha".equalsIgnoreCase(config.game)) {
-            if (piece == null || destinationPiece != null || !restriction.isTrilhaNode(destinationX, destinationY)) return false;
-            boolean adjacent = restriction.usesMovementRule("ADJACENT")
-                    && restriction.areTrilhaNodesAdjacent(originX, originY, destinationX, destinationY);
-            boolean mayFly = restriction.usesMovementRule("FLY_WITH_3_PIECES")
-                    && countPieces(piece.getPlayer()) <= config.rules.winCondition.quantity;
-            return adjacent || mayFly;
-        }
-        if (piece == null || destinationPiece instanceof General) {
-            return false;
-        }
-
-        if (restriction.usesCaptureRule("OPPONENT_ONLY") && destinationPiece != null
-                && destinationPiece.getPlayer().getColor().equalsIgnoreCase(piece.getPlayer().getColor())) {
-            return false;
-        }
-
-        if (piece instanceof Cannon && restriction.usesCaptureRule("CANNON_REQUIRES_ONE_SCREEN")
-                && (originX == destinationX || originY == destinationY)) {
-            int screens = RuleSet.countObstacles(originX, originY, destinationX, destinationY, this);
-            if (destinationPiece == null ? screens != 0 : screens != 1) return false;
-        }
-
-        int originalX = piece.getCoordinateX();
-        int originalY = piece.getCoordinateY();
-        if (!piece.moveTo(destinationX, destinationY, this)) {
-            piece.setCoordinates(originalX, originalY);
-            return false;
-        }
-        this.board[destinationX][destinationY] = piece;
-        this.board[originX][originY] = null;
-        boolean enforceGeneralSafety = restriction.usesMovementRule("GENERAL_MUST_STAY_SAFE");
-        boolean inCheck = enforceGeneralSafety && RuleSet.isPlayerInCheck(piece.getPlayer().getColor(), this);
-        boolean generalsFacing = enforceGeneralSafety && RuleSet.areGeneralsFacingEachOther(this);
-        this.board[originX][originY] = piece;
-        this.board[destinationX][destinationY] = destinationPiece;
-        piece.setCoordinates(originalX, originalY);
-
-        return !(inCheck || generalsFacing);
-    }
-
-    /**
-     * Informa se o participante possui ao menos uma jogada legal.
-     */
-    public boolean hasAnyLegalMove(String playerColor) {
-        return hasAnyLegalMove(piece -> piece.getPlayer().getColor().equalsIgnoreCase(playerColor));
-    }
-
-    /**
-     * Exibe no terminal o tabuleiro atual com seus eixos de coordenadas.
-     */
-    public void printBoard() {
-        BoardPrinter.print(this, config.game);
-    }
-
-    /**
-     * Coloca uma peca em um ponto livre e valido da Trilha.
-     */
-    public boolean placeTrilhaPiece(Player player, int row, int column) {
-        if (!"Trilha".equalsIgnoreCase(config.game) || player == null
-                || !restriction.isTrilhaNode(row, column) || board[row][column] != null) return false;
-        board[row][column] = new Piece(player.getColor(), restriction, player, row, column);
-        return true;
-    }
-
-    /**
-     * Posiciona uma peca diretamente em uma casa valida do tabuleiro.
+     * Coloca uma peca na casa indicada sem validar as regras do jogo.
      */
     public boolean placePiece(int row, int column, Piece piece) {
         if (!isInsideBoard(row, column)) return false;
@@ -163,7 +55,7 @@ public class Board {
     }
 
     /**
-     * Remove e retorna a peca que ocupa a posicao indicada.
+     * Remove e retorna a peca da casa indicada.
      */
     public Piece removePiece(int row, int column) {
         if (!isInsideBoard(row, column)) return null;
@@ -173,94 +65,20 @@ public class Board {
         return removed;
     }
 
-    /**
-     * Conta quantas pecas do participante restam no tabuleiro.
-     */
     public int countPieces(Player player) {
         int count = 0;
-        for (Piece[] row : board) {
-            for (Piece piece : row) {
+        for (Piece[] row : board)
+            for (Piece piece : row)
                 if (piece != null && piece.getPlayer().getPlayerCode() == player.getPlayerCode()) count++;
-            }
-        }
         return count;
     }
 
-    /**
-     * Informa se o participante da Trilha ainda pode mover.
-     */
-    public boolean hasAnyTrilhaLegalMove(Player player) {
-        return hasAnyLegalMove(piece -> piece.getPlayer().getPlayerCode() == player.getPlayerCode());
+    public Piece getPiece(int row, int column) {
+        return isInsideBoard(row, column) ? board[row][column] : null;
     }
 
-    /**
-     * Informa se o participante possui ao menos uma jogada legal.
-     */
-    private boolean hasAnyLegalMove(Predicate<Piece> belongsToPlayer) {
-        for (int row = 0; row < boardSizeLine; row++) {
-            for (int column = 0; column < boardSizeCol; column++) {
-                Piece piece = board[row][column];
-                if (piece == null || !belongsToPlayer.test(piece)) continue;
-                for (int destinationRow = 0; destinationRow < boardSizeLine; destinationRow++) {
-                    for (int destinationColumn = 0; destinationColumn < boardSizeCol; destinationColumn++) {
-                        if (isLegalMove(row, column, destinationRow, destinationColumn)) return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Informa se restam apenas pecas defensivas no Xiangqi.
-     */
-    public boolean hasOnlyDefensivePiecesRemaining() {
-        for (int x = 0; x < this.boardSizeLine; x++) {
-            for (int y = 0; y < this.boardSizeCol; y++) {
-                Piece piece = this.board[x][y];
-                if (piece != null
-                        && !(piece instanceof General)
-                        && !(piece instanceof Guard)
-                        && !(piece instanceof Elephant)) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Consulta uma peca; retorna nulo para casa vazia ou coordenada invalida.
-     */
-    public Piece getPiece(int x, int y) {
-        if (!isInsideBoard(x, y)) {
-            return null;
-        }
-        return this.board[x][y];
-    }
-
-    /**
-     * Retorna o primeiro participante associado ao tabuleiro.
-     */
-    public Player getPlayer1() { return this.player1; }
-
-    /**
-     * Retorna o segundo participante associado ao tabuleiro.
-     */
-    public Player getPlayer2() { return this.player2; }
-
-    /**
-     * Retorna o conjunto de regras associado ao tabuleiro.
-     */
-    public RuleSet getRuleSet() { return this.restriction; }
-
-    /**
-     * Retorna a quantidade de linhas do tabuleiro.
-     */
-    public int getBoardSizeLine() { return this.boardSizeLine; }
-
-    /**
-     * Retorna a quantidade de colunas do tabuleiro.
-     */
-    public int getBoardSizeCol() { return this.boardSizeCol; }
+    public Player getPlayer1() { return player1; }
+    public Player getPlayer2() { return player2; }
+    public int getBoardSizeLine() { return boardSizeLine; }
+    public int getBoardSizeCol() { return boardSizeCol; }
 }

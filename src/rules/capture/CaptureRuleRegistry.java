@@ -2,6 +2,7 @@ package rules.capture;
 
 import java.util.*;
 import pieces.Piece;
+import rules.BoardGeometry;
 import table.Board;
 
 public final class CaptureRuleRegistry {
@@ -12,6 +13,13 @@ public final class CaptureRuleRegistry {
         register("OPPONENT_ONLY", (attacker, r, c, board) -> {
             Piece target = board.getPiece(r, c);
             return target != null && !target.getPlayer().equals(attacker.getPlayer());
+        });
+        register("CANNON_REQUIRES_ONE_SCREEN", (attacker, r, c, board) -> {
+            Piece target = board.getPiece(r, c);
+            if (target == null || target.getPlayer().equals(attacker.getPlayer())) return false;
+            int fromR = attacker.getCoordinateX(), fromC = attacker.getCoordinateY();
+            if ((fromR == r && fromC == c) || (fromR != r && fromC != c)) return false;
+            return BoardGeometry.countObstacles(fromR, fromC, r, c, board) == 1;
         });
         CaptureRule jumpLogic = (attacker, r, c, board) -> {
             int dr = r - attacker.getCoordinateX();
