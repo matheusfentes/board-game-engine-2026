@@ -1,4 +1,4 @@
-package rules;
+package rules.movement;
 
 import java.util.*;
 import pieces.Cannon;
@@ -42,6 +42,36 @@ public final class MovementRuleRegistry {
             boolean forward=c==p.getCoordinateY() && (side.equalsIgnoreCase("Red")?r==p.getCoordinateX()-1:r==p.getCoordinateX()+1);
             boolean sideways=r==p.getCoordinateX()&&Math.abs(c-p.getCoordinateY())==1&&RuleSet.hasCrossedRiver(p.getCoordinateX(),side);
             return forward||sideways;
+        });
+        register("ORTHOGONAL_1", (p,r,c,b) -> {
+            int dr=Math.abs(r-p.getCoordinateX()), dc=Math.abs(c-p.getCoordinateY());
+            return dr+dc==1;
+        });
+        register("DIAGONAL_1", (p,r,c,b) -> {
+            int dr=Math.abs(r-p.getCoordinateX()), dc=Math.abs(c-p.getCoordinateY());
+            return dr==1 && dc==1;
+        });
+        register("KING_1", (p,r,c,b) -> {
+            int dr=Math.abs(r-p.getCoordinateX()), dc=Math.abs(c-p.getCoordinateY());
+            return (dr>0 || dc>0) && dr<=1 && dc<=1;
+        });
+        register("DIAGONAL", (p,r,c,b) -> {
+            int r0=p.getCoordinateX(), c0=p.getCoordinateY();
+            int dr=Math.abs(r-r0), dc=Math.abs(c-c0);
+            if (dr==0 || dr!=dc) return false;
+            int stepR=Integer.compare(r,r0), stepC=Integer.compare(c,c0);
+            for (int curR=r0+stepR, curC=c0+stepC; curR!=r; curR+=stepR, curC+=stepC) {
+                if (b.getPiece(curR,curC)!=null) return false;
+            }
+            return true;
+});
+            register("FORWARD_1", (p,r,c,b) -> {
+            int dir = p.getPlayer().getPlayerCode() == 1 ? 1 : -1;
+            return r == p.getCoordinateX() + dir && c == p.getCoordinateY();
+        });
+        register("FORWARD_DIAGONAL_1", (p,r,c,b) -> {
+            int dir = p.getPlayer().getPlayerCode() == 1 ? 1 : -1;
+            return r == p.getCoordinateX() + dir && Math.abs(c - p.getCoordinateY()) == 1;
         });
     }
 

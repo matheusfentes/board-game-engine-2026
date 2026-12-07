@@ -1,9 +1,9 @@
 package pieces;
 
+import rules.movement.MovementRuleRegistry;
 import table.Board;
 import table.Player;
 import table.RuleSet;
-import rules.MovementRuleRegistry;
 
 /**
  * Representacao base de uma peca, seu dono, posicao, simbolo e movimento.

@@ -1,4 +1,4 @@
-package rules;
+package rules.movement;
 
 import pieces.Piece;
 import table.Board;

@@ -1,0 +1,32 @@
+{
+  "game": "Damas 6x6",
+  "board": { "rows": 6, "columns": 6 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["P", "B"] },
+  "pieces": [
+    { "name": "PedraPreta", "symbol": "P", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1" },
+    { "name": "PedraBranca", "symbol": "B", "quantity": 6, "perPlayer": false, "movementRule": "FORWARD_DIAGONAL_1" }
+  ],
+  "initialPosition": [
+    { "piece": "PedraPreta", "player": "P", "row": 0, "column": 1 },
+    { "piece": "PedraPreta", "player": "P", "row": 0, "column": 3 },
+    { "piece": "PedraPreta", "player": "P", "row": 0, "column": 5 },
+    { "piece": "PedraPreta", "player": "P", "row": 1, "column": 0 },
+    { "piece": "PedraPreta", "player": "P", "row": 1, "column": 2 },
+    { "piece": "PedraPreta", "player": "P", "row": 1, "column": 4 },
+    { "piece": "PedraBranca", "player": "B", "row": 4, "column": 1 },
+    { "piece": "PedraBranca", "player": "B", "row": 4, "column": 3 },
+    { "piece": "PedraBranca", "player": "B", "row": 4, "column": 5 },
+    { "piece": "PedraBranca", "player": "B", "row": 5, "column": 0 },
+    { "piece": "PedraBranca", "player": "B", "row": 5, "column": 2 },
+    { "piece": "PedraBranca", "player": "B", "row": 5, "column": 4 }
+  ],
+  "turn": { "firstPlayer": "B", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "FIXED",
+    "movementRule": ["FORWARD_DIAGONAL_1"],
+    "captureRule": ["JUMP_OVER_CHAIN"],
+    "winCondition": { "type": "ELIMINATION", "quantity": 0 },
+    "drawCondition": { "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD", "turns": 20 }
+  }
+}
