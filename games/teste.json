@@ -2,7 +2,7 @@
   "game": "Jogo da Velha",
   "board": { "type": "SQUARE_GRID", "rows": 7, "columns": 7 },
   "position": { "type": "ROW_COLUMN", "indexBase": 0 },
-  "players": { "count": 4, "symbols": ["X", "O", "p", "Q"] },
+  "players": { "count": 2, "symbols": ["X", "O"] },
   "pieces": [
     { "name": "Piece", "quantity": 9, "perPlayer": true }
   ],

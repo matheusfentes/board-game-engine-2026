@@ -8,6 +8,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Font;
+import java.awt.Insets;
 
 /**
  * Centraliza estilos reutilizaveis dos botoes da interface Swing.
@@ -41,6 +42,20 @@ public final class SwingButtonStyles {
                 BorderFactory.createEmptyBorder(8, 12, 8, 12)));
         button.addChangeListener(event -> updateColors(button));
         updateColors(button);
+    }
+
+    /** Estilo compacto para casas circulares do tabuleiro, sem o padding nativo do Look & Feel. */
+    public static void styleBoardNode(JButton button, int diameter) {
+        button.setUI(new BasicButtonUI());
+        button.setMargin(new Insets(0, 0, 0, 0));
+        button.setHorizontalAlignment(JButton.CENTER);
+        button.setVerticalAlignment(JButton.CENTER);
+        button.setFocusPainted(false);
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setFont(new Font(Font.SANS_SERIF, Font.BOLD,
+                Math.max(11, Math.min(30, (int) (diameter * 0.46)))));
     }
 
     /** Aplica o mesmo contraste aos botoes internos do seletor de arquivos. */

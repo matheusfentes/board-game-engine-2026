@@ -5,7 +5,6 @@ import pieces.Piece;
 import rules.draw.DrawConditionRegistry;
 import rules.trilha.TrilhaRules;
 import rules.win.WinConditionRegistry;
-import table.Board;
 import table.Player;
 
 /**

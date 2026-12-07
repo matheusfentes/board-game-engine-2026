@@ -26,6 +26,7 @@ import java.util.function.BiConsumer;
 import rules.trilha.TrilhaRules;
 
 /** Constroi e desenha o tabuleiro sem conter regras de partida. */
+@SuppressWarnings("serial")
 final class BoardView extends JPanel {
     private static final Color BACKGROUND = new Color(17, 24, 39);
     private static final Color LIGHT_SQUARE = new Color(245, 222, 179);
@@ -83,7 +84,7 @@ final class BoardView extends JPanel {
                         : coordinate + (piece == null ? "" : " · " + piece));
                 cell.setEnabled(!gameOver);
                 cell.setText(piece != null ? piece : session.isMillBoard()
-                        ? "+" : "<html><span style='font-size:11pt;color:#1F2937'>" + coordinate + "</span></html>");
+                        ? "" : "<html><span style='font-size:11pt;color:#1F2937'>" + coordinate + "</span></html>");
                 int owner = session.getOwnerIndex(session.getCellOwner(row, column));
                 cell.setForeground(piece == null ? new Color(31, 41, 55)
                         : PLAYER_GLYPHS[Math.max(0, owner) % PLAYER_GLYPHS.length]);
@@ -215,9 +216,8 @@ final class BoardView extends JPanel {
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
                 if (!session.isPlayable(row, column)) continue;
-                MillNodeButton cell = new MillNodeButton();
+                MillNodeButton cell = new MillNodeButton(nodeSize);
                 cell.setPreferredSize(new Dimension(nodeSize, nodeSize));
-                cell.setFont(new Font(Font.SANS_SERIF, Font.BOLD, pieceFontSize()));
                 cell.setToolTipText(getCoordinate(row, column));
                 final int targetRow = row;
                 final int targetColumn = column;
@@ -286,12 +286,8 @@ final class BoardView extends JPanel {
         private Color outline = new Color(120, 78, 42);
         private int outlineWidth = 2;
 
-        private MillNodeButton() {
-            setUI(new BasicButtonUI());
-            setFocusPainted(false);
-            setOpaque(false);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
+        private MillNodeButton(int diameter) {
+            SwingButtonStyles.styleBoardNode(this, diameter);
         }
 
         private void setOutline(Color color, int width) {
@@ -305,10 +301,15 @@ final class BoardView extends JPanel {
             drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             drawing.setColor(getBackground());
             drawing.fillOval(1, 1, getWidth() - 2, getHeight() - 2);
-            drawing.dispose();
-            super.paintComponent(graphics);
-            drawing = (Graphics2D) graphics.create();
-            drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            String symbol = getText();
+            if (symbol != null && !symbol.isEmpty()) {
+                drawing.setFont(getFont());
+                drawing.setColor(isEnabled() ? getForeground() : getForeground().darker());
+                java.awt.FontMetrics metrics = drawing.getFontMetrics();
+                int x = (getWidth() - metrics.stringWidth(symbol)) / 2;
+                int y = (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent();
+                drawing.drawString(symbol, x, y);
+            }
             drawing.setColor(outline);
             drawing.setStroke(new BasicStroke(outlineWidth));
             drawing.drawOval(outlineWidth / 2, outlineWidth / 2,

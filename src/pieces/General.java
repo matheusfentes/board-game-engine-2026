@@ -1,5 +1,4 @@
 package pieces;
-import table.Board;
 import table.Player;
 
 /**

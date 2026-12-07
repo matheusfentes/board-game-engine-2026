@@ -99,7 +99,7 @@ Os arquivos JSON em `games/` são detectados pelo menu:
 | `mini-connect.json` | Variante compacta de alinhamento com queda. |
 | `line-connect-4x6.json` | Alinhamento em grade 4×6. |
 | `damas-6x6.json` | Damas em grade 6×6, com captura em cadeia e promoção configurada. |
-| `mini-xadrez.json`, `mini-xadrez2.json` | Variantes de xadrez em grade 5×5 com movimentos e objetivos configurados. |
+| `mini-xadrez.json` | Variante de xadrez em grade 5×5 com movimentos e objetivo configurados. |
 | `xadrez-8x8.json` | Exemplo de configuração de jogo em grade 8×8. |
 | `trilha.json`, `trilha-captura-livre.json` | Trilha com proteção de peças variável por configuração. |
 | `xiangqi.json` | Xiangqi com palácio, rio, canhão, segurança do General e xeque-mate. |
