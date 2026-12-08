@@ -65,7 +65,8 @@ final class LineGamePieceRules {
 
     boolean canJumpCapture(Piece attacker, int row, int column) {
         for (String rule : captureRulesFor(attacker))
-            if (("JUMP_OVER".equalsIgnoreCase(rule) || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule))
+            if (("JUMP_OVER".equalsIgnoreCase(rule) || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule)
+                    || "FLYING_KING_CAPTURE_CHAIN".equalsIgnoreCase(rule))
                     && CaptureRuleRegistry.allows(rule, attacker, row, column, board)) return true;
         return false;
     }
@@ -111,7 +112,8 @@ final class LineGamePieceRules {
 
     boolean canCaptureAt(Piece attacker, int row, int column) {
         for (String rule : captureRulesFor(attacker)) {
-            if ("JUMP_OVER".equalsIgnoreCase(rule) || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule)) continue;
+            if ("JUMP_OVER".equalsIgnoreCase(rule) || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule)
+                    || "FLYING_KING_CAPTURE_CHAIN".equalsIgnoreCase(rule)) continue;
             if (CaptureRuleRegistry.allows(rule, attacker, row, column, board)) return true;
         }
         return false;

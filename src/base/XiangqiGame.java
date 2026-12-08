@@ -6,7 +6,7 @@ import controller.XiangqiSession;
 import table.Board;
 import table.Player;
 import config.GameConfig;
-import ui.BoardPrinter;
+import ui.terminal.BoardPrinter;
 
 /**
  * Interface de terminal do Xiangqi; delega estado e validacao ao tabuleiro e controlador.

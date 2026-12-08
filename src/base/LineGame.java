@@ -4,7 +4,7 @@ import config.GameConfig;
 import java.util.Scanner;
 import table.Coordinates;
 import controller.LineGameSession;
-import ui.BoardPrinter;
+import ui.terminal.BoardPrinter;
 
 /**
  * Adaptador de terminal para jogos genericos em grade configurados por JSON.

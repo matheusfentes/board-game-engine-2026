@@ -8,8 +8,8 @@ import config.GameConfig;
 import config.GameLoader;
 import config.GameCatalog;
 import engine.Engine;
-import ui.SwingBoardApp;
-import ui.TerminalGameMenu;
+import ui.swing.SwingBoardApp;
+import ui.terminal.TerminalGameMenu;
 
 /**
  * Ponto de entrada. Escolhe a execucao pelo terminal ou pela interface grafica e apresenta erros de forma legivel.

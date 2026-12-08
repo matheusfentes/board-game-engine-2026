@@ -54,7 +54,7 @@
     { "piece": "Cavalo", "player": "B", "row": 7, "column": 6 },
     { "piece": "Torre", "player": "B", "row": 7, "column": 7 }
   ],
-  "turn": { "firstPlayer": "P", "order": "ALTERNATING", "timeLimitSeconds": 10 },
+  "turn": { "firstPlayer": "P", "order": "ALTERNATING", "timeLimitSeconds": 100 },
   "rules": {
     "placement": "FIXED",
     "movementRule": [

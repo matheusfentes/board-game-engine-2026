@@ -4,7 +4,7 @@ import config.GameConfig;
 import controller.TrilhaSession;
 import java.util.Scanner;
 import table.Player;
-import ui.BoardPrinter;
+import ui.terminal.BoardPrinter;
 
 /**
  * Interface de terminal da Trilha; delega regras e fases a sessao compartilhada.

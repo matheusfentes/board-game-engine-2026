@@ -69,7 +69,7 @@ classDiagram
     class TrilhaRules
     class BoardGeometry
     class BoardPrinter
-    note for BoardPrinter "Pacote ui"
+    note for BoardPrinter "Pacote ui.terminal"
 
     class Board
     class Piece
@@ -109,6 +109,7 @@ classDiagram
         +getTimeRemainingSeconds()
     }
     class BoardView
+    note for SwingBoardApp "Pacote ui.swing"
 
     Game <|.. LineGame
     Game <|.. TrilhaGame
@@ -185,7 +186,7 @@ classDiagram
     SwingGameSessionAdapter ..> BoardConfig : seleciona renderizacao
 ```
 
-`table.Board` cuida apenas do estado e das mutações básicas. `GameConfig` mantém os dados desserializados e delega as validações cruzadas a `GameConfigValidator`, que confere os identificadores nos registries. `BoardConfig.type` seleciona a geometria (`SQUARE_GRID` ou `MILL_BOARD`), independentemente do modo de jogo. `MILL_BOARD` usa a topologia classica 7×7 da Trilha; `LineGameSession` pode aplicar regras de alinhamento sobre esses pontos sem usar as demais regras da Trilha. `TrilhaRules` e `XiangqiRules` validam regras próprias de cada jogo; `BoardGeometry` reúne consultas geométricas compartilhadas. `controller.AbstractGameSession` centraliza tabuleiro, participantes e turno. `TurnClock` acumula o tempo restante de cada jogador e é usado pelo `XiangqiSession` e pelos jogos genéricos em grade. `LineGameSession` coordena a partida; `LineGameMoveService` executa jogadas e delega perfis de peças e segurança do Rei. `TrilhaSession` delega o estado das fases a `TrilhaPhase` e o resultado a `TrilhaOutcome`. `SwingGameSessionAdapter` traduz interações da GUI para os controladores. Os registries guardam implementações das interfaces de regra; o JSON seleciona seus identificadores, mas não implementa algoritmos novos.
+`table.Board` cuida apenas do estado e das mutações básicas. `GameConfig` mantém os dados desserializados e delega as validações cruzadas a `GameConfigValidator`, que confere os identificadores nos registries. `BoardConfig.type` seleciona a geometria (`SQUARE_GRID` ou `MILL_BOARD`), independentemente do modo de jogo. `MILL_BOARD` usa a topologia classica 7×7 da Trilha; `LineGameSession` pode aplicar regras de alinhamento sobre esses pontos sem usar as demais regras da Trilha. `TrilhaRules` e `XiangqiRules` validam regras próprias de cada jogo; `BoardGeometry` reúne consultas geométricas compartilhadas. `controller.AbstractGameSession` centraliza tabuleiro, participantes e turno. `TurnClock` acumula o tempo restante de cada jogador e é usado pelo `XiangqiSession` e pelos jogos genéricos em grade. `LineGameSession` coordena a partida; `LineGameMoveService` executa jogadas e delega perfis de peças e segurança do Rei. `TrilhaSession` delega o estado das fases a `TrilhaPhase` e o resultado a `TrilhaOutcome`. `SwingGameSessionAdapter` traduz interações da GUI para os controladores. A apresentação foi separada nos pacotes `ui.terminal` e `ui.swing`. Os registries guardam implementações das interfaces de regra; o JSON seleciona seus identificadores, mas não implementa algoritmos novos.
 
 ## Como visualizar no VS Code
 

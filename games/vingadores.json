@@ -1,0 +1,128 @@
+{
+  "game": "LineGame",
+  "board": { "type": "SQUARE_GRID", "rows": 10, "columns": 10 },
+  "position": { "type": "ROW_COLUMN", "indexBase": 0 },
+  "players": { "count": 2, "symbols": ["DOOM", "AVG"] },
+  "pieces": [
+    {
+      "name": "CapitaoAmerica",
+      "symbol": "CP",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "ORTHOGONAL",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "Thor",
+      "symbol": "TH",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "KING_1",
+      "captureRule": ["JUMP_OVER"]
+    },
+    {
+      "name": "Gambit",
+      "symbol": "GB",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "FORWARD_1",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "SenhorFantastico",
+      "symbol": "SF",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "DIAGONAL",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "Ciclope",
+      "symbol": "CY",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "ORTHOGONAL",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "HomemAranha",
+      "symbol": "SM",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "ORTHOGONAL",
+      "captureRule": ["CANNON_REQUIRES_ONE_SCREEN"]
+    },
+    {
+      "name": "ProfessorXavier",
+      "symbol": "XV",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "KING_1",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "DoutorDestino",
+      "symbol": "DM",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "KING_1",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "Magneto",
+      "symbol": "MG",
+      "quantity": 1,
+      "perPlayer": false,
+      "movementRule": "ORTHOGONAL",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "ArautoDoom",
+      "symbol": "AR",
+      "quantity": 2,
+      "perPlayer": false,
+      "movementRule": "DIAGONAL",
+      "captureRule": ["OPPONENT_ONLY"]
+    },
+    {
+      "name": "GuardaLatveria",
+      "symbol": "GU",
+      "quantity": 3,
+      "perPlayer": false,
+      "movementRule": "FORWARD_1",
+      "captureMovementRule": "FORWARD_DIAGONAL_1",
+      "captureRule": ["OPPONENT_ONLY"]
+    }
+  ],
+  "initialPosition": [
+    { "piece": "CapitaoAmerica", "player": "AVG", "row": 9, "column": 0 },
+    { "piece": "Thor", "player": "AVG", "row": 8, "column": 1 },
+    { "piece": "SenhorFantastico", "player": "AVG", "row": 9, "column": 2 },
+    { "piece": "ProfessorXavier", "player": "AVG", "row": 9, "column": 6 },
+    { "piece": "HomemAranha", "player": "AVG", "row": 9, "column": 4 },
+    { "piece": "Ciclope", "player": "AVG", "row": 8, "column": 7 },
+    { "piece": "Gambit", "player": "AVG", "row": 9, "column": 8 },
+
+    { "piece": "Magneto", "player": "AVG", "row": 8, "column": 6 },
+    { "piece": "ArautoDoom", "player": "DOOM", "row": 0, "column": 2 },
+    { "piece": "DoutorDestino", "player": "DOOM", "row": 0, "column": 4 },
+    { "piece": "ArautoDoom", "player": "DOOM", "row": 0, "column": 5 },
+    { "piece": "GuardaLatveria", "player": "DOOM", "row": 1, "column": 2 },
+    { "piece": "GuardaLatveria", "player": "DOOM", "row": 1, "column": 4 },
+    { "piece": "GuardaLatveria", "player": "DOOM", "row": 1, "column": 5 }
+  ],
+  "turn": { "firstPlayer": "AVG", "order": "ALTERNATING", "timeLimitSeconds": 0 },
+  "rules": {
+    "placement": "FIXED",
+    "movementRule": ["KING_1"],
+    "captureRule": ["OPPONENT_ONLY"],
+    "winCondition": {
+      "type": "CHECKMATE_OR_NO_LEGAL_MOVE",
+      "quantity": 0
+    },
+    "drawCondition": {
+      "type": "NO_CAPTURE_FOR_TURNS_AT_THRESHOLD",
+      "turns": 30
+    }
+  }
+}

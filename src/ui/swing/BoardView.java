@@ -1,4 +1,4 @@
-package ui;
+package ui.swing;
 
 import controller.SwingGameSessionAdapter;
 import table.Coordinates;

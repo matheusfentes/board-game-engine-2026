@@ -86,7 +86,7 @@ java -cp ".\out;$GsonJar" Main .\games\xiangqi.json
 java -cp ".\out;$GsonJar" Main --gui
 ```
 
-Para iniciar a GUI diretamente, também é possível executar `java -cp ".\out;$GsonJar" ui.SwingBoardApp`.
+Para iniciar a GUI diretamente, também é possível executar `java -cp ".\out;$GsonJar" ui.swing.SwingBoardApp`.
 
 ## Jogos incluídos
 
@@ -103,6 +103,7 @@ Os arquivos JSON em `games/` são detectados pelo menu:
 | `xadrez-8x8.json` | Exemplo de configuração de jogo em grade 8×8. |
 | `trilha.json`, `trilha-captura-livre.json` | Trilha com proteção de peças variável por configuração. |
 | `xiangqi.json` | Xiangqi com palácio, rio, canhão, segurança do General e xeque-mate. |
+| `vingadores.json` | Vingadores em grade 10×10 com regras de movimento e xeque-mate configuradas. |
 
 ## Organização do código
 
@@ -113,10 +114,11 @@ Os arquivos JSON em `games/` são detectados pelo menu:
 | `table`, `pieces` | Estado genérico do tabuleiro, jogadores, coordenadas e peças. |
 | `rules` | Regras específicas da Trilha e do Xiangqi, geometria compartilhada e estratégias registradas. |
 | `controller` | Estado da partida e integração dos controladores com a GUI. |
-| `ui` | Interface Swing e menu do terminal. |
+| `ui.terminal` | Renderização do tabuleiro e menu de terminal. |
+| `ui.swing` | Interface gráfica Swing e seus componentes visuais. |
 | `exception` | Exceções de configuração e posição inválidas. |
 
-`table.Board` mantém apenas as casas e os participantes; as regras ficam em `TrilhaRules`, `XiangqiRules` e nos registries. `base.LineGame` é o adaptador de terminal para jogos genéricos em grade. `controller.AbstractGameSession` reúne o estado compartilhado de tabuleiro, participantes e turno; `LineGameSession` coordena turnos e resultados, e `LineGameMoveService` coordena as jogadas delegando perfis de peças e segurança do Rei a serviços próprios. `TrilhaSession` coordena a partida delegando fases a `TrilhaPhase` e resultados a `TrilhaOutcome`. `XiangqiSession` e `LineGameSession` usam `TurnClock` para aplicar o tempo configurado por jogador; a GUI atualiza o relógio enquanto a partida está aberta. `SwingGameSessionAdapter` traduz os eventos da interface para os controladores; entrada e apresentação permanecem nos adaptadores.
+`table.Board` mantém apenas as casas e os participantes; as regras ficam em `TrilhaRules`, `XiangqiRules` e nos registries. `base.LineGame` é o adaptador de terminal para jogos genéricos em grade. `controller.AbstractGameSession` reúne o estado compartilhado de tabuleiro, participantes e turno; `LineGameSession` coordena turnos e resultados, e `LineGameMoveService` coordena as jogadas delegando perfis de peças e segurança do Rei a serviços próprios. `TrilhaSession` coordena a partida delegando fases a `TrilhaPhase` e resultados a `TrilhaOutcome`. `XiangqiSession` e `LineGameSession` usam `TurnClock` para aplicar o tempo configurado por jogador; a GUI atualiza o relógio enquanto a partida está aberta. `SwingGameSessionAdapter` traduz os eventos da interface para os controladores; as telas Swing ficam em `ui.swing` e as telas de terminal em `ui.terminal`.
 
 ## Documentação e estado do projeto
 

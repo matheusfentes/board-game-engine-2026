@@ -1,4 +1,4 @@
-package ui;
+package ui.swing;
 
 import config.GameConfig;
 import config.GameCatalog;

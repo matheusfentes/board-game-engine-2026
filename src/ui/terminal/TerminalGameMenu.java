@@ -1,4 +1,4 @@
-package ui;
+package ui.terminal;
 
 import config.GameCatalog;
 import config.GameConfig;

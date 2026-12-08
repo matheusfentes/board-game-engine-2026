@@ -35,6 +35,23 @@ public final class CaptureRuleRegistry {
         };
         register("JUMP_OVER", jumpLogic);
         register("JUMP_OVER_CHAIN", jumpLogic);
+        register("FLYING_KING_CAPTURE_CHAIN", (attacker, r, c, board) -> {
+            int dr = r - attacker.getCoordinateX();
+            int dc = c - attacker.getCoordinateY();
+            if (Math.abs(dr) < 2 || Math.abs(dr) != Math.abs(dc) || board.getPiece(r, c) != null) return false;
+
+            int stepR = Integer.compare(dr, 0);
+            int stepC = Integer.compare(dc, 0);
+            boolean jumpedOpponent = false;
+            for (int row = attacker.getCoordinateX() + stepR, column = attacker.getCoordinateY() + stepC;
+                    row != r; row += stepR, column += stepC) {
+                Piece obstacle = board.getPiece(row, column);
+                if (obstacle == null) continue;
+                if (jumpedOpponent || obstacle.getPlayer().equals(attacker.getPlayer())) return false;
+                jumpedOpponent = true;
+            }
+            return jumpedOpponent;
+        });
     }
 
     private CaptureRuleRegistry() { }

@@ -74,7 +74,7 @@ final class LineGameMoveService {
             return MoveResult.invalid("Movimento invalido: o Rei nao pode ser capturado diretamente; vence por xeque-mate.");
         if (!isPseudoLegalDestination(fromRow, fromColumn, toRow, toColumn, currentPlayer)) {
             if (target != null && hasJumpCaptureRule(piece))
-                return MoveResult.invalid("Destino ocupado: para capturar, salte sobre a peca adversaria e pouse na casa vazia depois dela.");
+                return MoveResult.invalid("Destino ocupado: para capturar, salte sobre a peca adversaria e pouse numa casa vazia depois dela.");
             return MoveResult.invalid("Movimento invalido para as regras desta peca.");
         }
         if (royalSafety.isEnabled() && royalSafety.wouldLeaveRoyalInCheck(piece, toRow, toColumn))
@@ -85,7 +85,8 @@ final class LineGameMoveService {
         if (chainPiece != null) {
             if (!pieceRules.canJumpCapture(piece, toRow, toColumn))
                 return MoveResult.invalid("Voce deve realizar outro salto de captura.");
-            captureJumpedPiece(fromRow, fromColumn, toRow, toColumn);
+            if (!captureJumpedPiece(fromRow, fromColumn, toRow, toColumn))
+                return MoveResult.invalid("Nao ha peca adversaria no trajeto do salto.");
             captured = true;
             usedJump = true;
         } else if (target != null) {
@@ -96,7 +97,8 @@ final class LineGameMoveService {
             target.capturedPiece();
             captured = true;
         } else if (pieceRules.canJumpCapture(piece, toRow, toColumn)) {
-            captureJumpedPiece(fromRow, fromColumn, toRow, toColumn);
+            if (!captureJumpedPiece(fromRow, fromColumn, toRow, toColumn))
+                return MoveResult.invalid("Nao ha peca adversaria no trajeto do salto.");
             captured = true;
             usedJump = true;
         } else if (!pieceRules.canMoveTo(piece, toRow, toColumn)) {
@@ -107,7 +109,8 @@ final class LineGameMoveService {
         board.placePiece(toRow, toColumn, piece);
         pieceRules.promoteIfNeeded(piece);
 
-        if (usedJump && pieceRules.usesCaptureRule(piece, "JUMP_OVER_CHAIN")
+        if (usedJump && (pieceRules.usesCaptureRule(piece, "JUMP_OVER_CHAIN")
+                || pieceRules.usesCaptureRule(piece, "FLYING_KING_CAPTURE_CHAIN"))
                 && pieceRules.hasAnyJump(piece)) {
             chainPiece = piece;
             return MoveResult.successful(captured, false);
@@ -150,15 +153,22 @@ final class LineGameMoveService {
                 || pieceRules.canMoveTo(piece, toRow, toColumn);
     }
 
-    private void captureJumpedPiece(int fromRow, int fromColumn, int toRow, int toColumn) {
-        int jumpedRow = fromRow + Integer.compare(toRow - fromRow, 0);
-        int jumpedColumn = fromColumn + Integer.compare(toColumn - fromColumn, 0);
-        board.removePiece(jumpedRow, jumpedColumn);
+    private boolean captureJumpedPiece(int fromRow, int fromColumn, int toRow, int toColumn) {
+        int stepRow = Integer.compare(toRow - fromRow, 0);
+        int stepColumn = Integer.compare(toColumn - fromColumn, 0);
+        for (int row = fromRow + stepRow, column = fromColumn + stepColumn;
+                row != toRow || column != toColumn; row += stepRow, column += stepColumn) {
+            if (board.getPiece(row, column) == null) continue;
+            board.removePiece(row, column);
+            return true;
+        }
+        return false;
     }
 
     private boolean hasJumpCaptureRule(Piece piece) {
         List<String> rules = pieceRules.captureRulesFor(piece);
         return rules.stream().anyMatch(rule -> "JUMP_OVER".equalsIgnoreCase(rule)
-                || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule));
+                || "JUMP_OVER_CHAIN".equalsIgnoreCase(rule)
+                || "FLYING_KING_CAPTURE_CHAIN".equalsIgnoreCase(rule));
     }
 }
