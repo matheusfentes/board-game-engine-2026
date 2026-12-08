@@ -32,14 +32,18 @@ final class GameMenuPanel extends JPanel {
         setBackground(BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(42, 64, 42, 64));
 
+        JLabel brand = new JLabel("BOARD GAME ENGINE", SwingConstants.CENTER);
+        brand.setForeground(new Color(147, 197, 253));
+        brand.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
         JLabel heading = new JLabel("Escolha um jogo", SwingConstants.CENTER);
         heading.setForeground(INK);
         heading.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
         JLabel explanation = new JLabel("As configuracoes sao carregadas e validadas antes de iniciar.", SwingConstants.CENTER);
         explanation.setForeground(MUTED);
         explanation.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
-        JPanel intro = new JPanel(new GridLayout(2, 1, 0, 8));
+        JPanel intro = new JPanel(new GridLayout(3, 1, 0, 8));
         intro.setOpaque(false);
+        intro.add(brand);
         intro.add(heading);
         intro.add(explanation);
         add(intro, BorderLayout.NORTH);
