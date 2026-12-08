@@ -40,7 +40,10 @@ final class GameFooterPanel extends JPanel {
 
     void showMessage(String text, boolean error) {
         String visibleText = text == null || text.isBlank() ? " " : text;
+        boolean victory = visibleText.toLowerCase(Locale.ROOT).contains("venceu");
         message.setText(visibleText);
+        message.setFont(new Font(Font.SANS_SERIF, victory ? Font.BOLD : Font.PLAIN, victory ? 22 : 13));
+        message.setRows(victory ? 3 : 2);
         message.setBackground(error ? new Color(62, 25, 32) : new Color(23, 43, 69));
         message.setForeground(error ? new Color(254, 202, 202) : INK);
         Color accent = error ? new Color(248, 113, 113)
@@ -48,6 +51,7 @@ final class GameFooterPanel extends JPanel {
                 ? new Color(74, 222, 128) : new Color(96, 165, 250);
         message.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 5, 0, 0, accent),
-                BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+                BorderFactory.createEmptyBorder(victory ? 12 : 7, victory ? 14 : 10,
+                        victory ? 12 : 7, victory ? 14 : 10)));
     }
 }

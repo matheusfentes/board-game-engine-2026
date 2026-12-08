@@ -14,6 +14,7 @@ import java.awt.GridLayout;
 final class GameHeaderPanel extends JPanel {
     private static final Color PANEL = new Color(31, 41, 55);
     private static final Color INK = new Color(243, 244, 246);
+    private final JLabel brand = new JLabel("BOARD GAME ENGINE");
     private final JLabel title = new JLabel("BOARD GAME ENGINE");
     private final JLabel status = new JLabel("Carregue um jogo JSON.");
     private final JLabel clock = new JLabel(" ");
@@ -23,6 +24,8 @@ final class GameHeaderPanel extends JPanel {
         super(new BorderLayout(12, 8));
         setBackground(PANEL);
         setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));
+        brand.setForeground(new Color(147, 197, 253));
+        brand.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
         title.setForeground(INK);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
         status.setForeground(new Color(191, 219, 254));
@@ -30,8 +33,9 @@ final class GameHeaderPanel extends JPanel {
         clock.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
         clock.setVisible(false);
 
-        JPanel labels = new JPanel(new GridLayout(3, 1, 0, 3));
+        JPanel labels = new JPanel(new GridLayout(4, 1, 0, 3));
         labels.setOpaque(false);
+        labels.add(brand);
         labels.add(title);
         labels.add(status);
         labels.add(clock);

@@ -127,7 +127,9 @@ public final class SwingBoardApp {
         String result = session.click(row, column);
         footer.showMessage(result, isError(result));
         board.refresh();
-        header.setStatus(session.getStatus());
+        String status = session.getStatus();
+        header.setStatus(status);
+        if (session.isOver()) footer.showMessage(status, false);
         if (session.getTimeRemainingSeconds() >= 0) updateClock();
     }
 
